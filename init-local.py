@@ -1,6 +1,12 @@
 import json
 import os
 import re
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
+from urllib.parse import urlencode
+from xml.etree import ElementTree as ET
+
+SITE_URL = "https://blog.smallweb.work/"
 
 class ArticleManager:
     def __init__(self):
@@ -63,6 +69,31 @@ class ArticleManager:
             with open("posts.json", "w") as json_file:
                 json.dump([], json_file, indent=4)
 
+    def write_rss(self):
+        with open("posts.json", encoding="utf-8") as file:
+            posts = json.load(file)
+        rss = ET.Element("rss", version="2.0")
+        channel = ET.SubElement(rss, "channel")
+        ET.SubElement(channel, "title").text = "千穹日記 - ちそらにっき"
+        ET.SubElement(channel, "link").text = SITE_URL
+        ET.SubElement(channel, "description").text = "千穹日記的文章更新"
+        posts = sorted(posts, key=lambda post: (post["date"], post["file"]), reverse=True)
+        for post in posts:
+            if post["secret"] or not post["file"].lower().endswith((".md", ".html")):
+                continue
+            url = SITE_URL + "?" + urlencode({"article": post["file"]})
+            item = ET.SubElement(channel, "item")
+            ET.SubElement(item, "title").text = post["title"]
+            ET.SubElement(item, "link").text = url
+            ET.SubElement(item, "guid", isPermaLink="true").text = url
+            ET.SubElement(item, "description").text = post["title"]
+            if post["date"]:
+                date = datetime.strptime(post["date"], "%Y-%m-%d")
+                date = date.replace(tzinfo=timezone(timedelta(hours=9)))
+                ET.SubElement(item, "pubDate").text = format_datetime(date)
+        ET.indent(rss, space="  ")
+        ET.ElementTree(rss).write("rss.xml", encoding="utf-8", xml_declaration=True)
+
 if __name__ == "__main__":
     manager = ArticleManager()
     manager.init_json_file()
@@ -71,5 +102,6 @@ if __name__ == "__main__":
     for article in manager.list_articles():
         filedata = manager.process_files(article)
         manager.write_json_file(filedata)
+    manager.write_rss()
 
     

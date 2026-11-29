@@ -655,6 +655,14 @@ async function renderArticleCards() {
             loadCardPreview(post, excerpt, count, article);
             return article;
         }));
+        const requestedFile = new URLSearchParams(location.search).get('article');
+        if (requestedFile) {
+            const index = posts.findIndex(post => post.file === requestedFile && !post.secret);
+            if (index !== -1) {
+                const link = list.querySelectorAll('.card-header h2 a')[index];
+                openArticle(posts[index], link);
+            }
+        }
     } catch (err) {
         console.error('載入文章列表失敗:', err);
         list.textContent = location.protocol === 'file:'

@@ -43,3 +43,49 @@ const posts = files.map(file => {
 });
 
 fs.writeFileSync(path.join(__dirname, 'posts.json'), JSON.stringify(posts, null, 2), 'utf-8');
+
+// ===== 生成 RSS =====
+const siteUrl = 'https://blog.smallweb.work/';
+const xmlEscape = value => String(value).replace(/[<>&"']/g, char => ({
+  '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
+})[char]);
+
+// ===== 生成 RSS 項目 =====
+const items = posts.filter(post => !post.secret).sort((a, b) => {
+  const first = `${a.date}\0${a.file}`;
+  const second = `${b.date}\0${b.file}`;
+  return first < second ? 1 : first > second ? -1 : 0;
+}).map(post => {
+  const file = encodeURIComponent(post.file)
+    .replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replace(/%20/g, '+');
+  const link = xmlEscape(`${siteUrl}?article=${file}`);
+  let published = '';
+  if (post.date) {
+    const date = new Date(`${post.date}T00:00:00+09:00`);
+    if (Number.isNaN(date.getTime()) || new Date(date.getTime() + 9 * 3600000).toISOString().slice(0, 10) !== post.date) {
+      throw new Error(`無效的文章日期：${post.date}`);
+    }
+    published = `\n      <pubDate>${date.toUTCString()}</pubDate>`;
+  }
+  const title = xmlEscape(post.title);
+  return `    <item>
+      <title>${title}</title>
+      <link>${link}</link>
+      <guid isPermaLink="true">${link}</guid>
+      <description>${title}</description>${published}
+    </item>`;
+}).join('\n');
+
+// ===== 生成 RSS =====
+const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>千穹日記 - ちそらにっき</title>
+    <link>${siteUrl}</link>
+    <description>千穹日記的文章更新</description>
+${items}
+  </channel>
+</rss>
+`;
+fs.writeFileSync(path.join(__dirname, 'rss.xml'), rss, 'utf-8');
