@@ -1,6 +1,7 @@
 // ===== 初始化 =====
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const postsDir = path.join(__dirname, 'articles');
 const files = fs.readdirSync(postsDir)
@@ -51,7 +52,7 @@ const xmlEscape = value => String(value).replace(/[<>&"']/g, char => ({
 })[char]);
 
 // ===== 生成 RSS 項目 =====
-const items = posts.filter(post => !post.secret).sort((a, b) => {
+const items = posts.sort((a, b) => {
   const first = `${a.date}\0${a.file}`;
   const second = `${b.date}\0${b.file}`;
   return first < second ? 1 : first > second ? -1 : 0;
@@ -59,7 +60,10 @@ const items = posts.filter(post => !post.secret).sort((a, b) => {
   const file = encodeURIComponent(post.file)
     .replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
     .replace(/%20/g, '+');
-  const link = xmlEscape(`${siteUrl}?article=${file}`);
+  const link = xmlEscape(post.secret ? siteUrl : `${siteUrl}?article=${file}`);
+  const guid = post.secret
+    ? `urn:sha256:${crypto.createHash('sha256').update(post.file, 'utf8').digest('hex')}`
+    : link;
   let published = '';
   if (post.date) {
     const date = new Date(`${post.date}T00:00:00+09:00`);
@@ -68,11 +72,11 @@ const items = posts.filter(post => !post.secret).sort((a, b) => {
     }
     published = `\n      <pubDate>${date.toUTCString()}</pubDate>`;
   }
-  const title = xmlEscape(post.title);
+  const title = xmlEscape(post.secret ? '已隱藏 / Hidden' : post.title);
   return `    <item>
       <title>${title}</title>
       <link>${link}</link>
-      <guid isPermaLink="true">${link}</guid>
+      <guid isPermaLink="${post.secret ? 'false' : 'true'}">${guid}</guid>
       <description>${title}</description>${published}
     </item>`;
 }).join('\n');

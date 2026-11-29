@@ -187,6 +187,58 @@
     color: #58a6ff;
     font-size: 18px;
 }
+.countdown-row { /* 可聚焦的倒數項目 */
+    position: relative;
+    display: table;
+    margin-inline: auto;
+    padding: 3px 8px;
+    border-radius: 6px;
+    outline-offset: 2px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.countdown-row:hover, .countdown-row:focus { /* 倒數項目懸停高光 */
+    z-index: 3;
+    background-color: rgba(88, 166, 255, 0.13);
+    color: #e6edf3;
+}
+.countdown-date { /* 懸浮顯示目標日期 */
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    padding: 4px 8px;
+    border: 1px solid #484f58;
+    border-radius: 6px;
+    background: #21262d;
+    color: #e6edf3;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+.countdown-row:hover .countdown-date, .countdown-row:focus .countdown-date { /* 顯示日期提示 */
+    opacity: 1;
+    visibility: visible;
+}
+.countdown-enter { /* 首次載入及切換模式時依序進場 */
+    animation: countdown-slide-in 0.5s ease-out both;
+    animation-delay: var(--countdown-delay);
+}
+@keyframes countdown-slide-in { /* 倒數項目由左滑入 */
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) { /* 減少倒數項目動畫 */
+    .countdown-enter { /* 停用入場動畫 */
+        animation: none;
+    }
+    .countdown-row, .countdown-date { /* 停用高光與提示漸變 */
+        transition: none;
+    }
+}
 .countdown-row + .countdown-row { /* 多個目標間距 */
     margin-top: 6px;
 }
@@ -195,6 +247,18 @@
     border: 1px solid #30363d;
     border-radius: 12px;
     padding: 16px 20px;
+}
+@media (min-width: 1401px) { /* 桌面分欄時目錄跟隨文章 */
+    .sidebar { /* 側欄延伸至文章底部 */
+        align-self: stretch;
+    }
+    .article-toc { /* 目錄貼齊視窗並限制最大高度 */
+        position: sticky;
+        top: 20px;
+        box-sizing: border-box;
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+    }
 }
 .article-toc h2 { /* 文章目錄標題 */
     margin: 0 0 12px;

@@ -1,4 +1,5 @@
 import json
+import hashlib
 import os
 import re
 from datetime import datetime, timedelta, timezone
@@ -79,14 +80,18 @@ class ArticleManager:
         ET.SubElement(channel, "description").text = "千穹日記的文章更新"
         posts = sorted(posts, key=lambda post: (post["date"], post["file"]), reverse=True)
         for post in posts:
-            if post["secret"] or not post["file"].lower().endswith((".md", ".html")):
+            if not post["file"].lower().endswith((".md", ".html")):
                 continue
-            url = SITE_URL + "?" + urlencode({"article": post["file"]})
+            hidden = post["secret"]
+            url = SITE_URL if hidden else SITE_URL + "?" + urlencode({"article": post["file"]})
+            guid = ("urn:sha256:" + hashlib.sha256(post["file"].encode("utf-8")).hexdigest()
+                    if hidden else url)
+            title = "已隱藏 / Hidden" if hidden else post["title"]
             item = ET.SubElement(channel, "item")
-            ET.SubElement(item, "title").text = post["title"]
+            ET.SubElement(item, "title").text = title
             ET.SubElement(item, "link").text = url
-            ET.SubElement(item, "guid", isPermaLink="true").text = url
-            ET.SubElement(item, "description").text = post["title"]
+            ET.SubElement(item, "guid", isPermaLink="false" if hidden else "true").text = guid
+            ET.SubElement(item, "description").text = title
             if post["date"]:
                 date = datetime.strptime(post["date"], "%Y-%m-%d")
                 date = date.replace(tzinfo=timezone(timedelta(hours=9)))

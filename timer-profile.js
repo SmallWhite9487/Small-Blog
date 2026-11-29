@@ -1,11 +1,16 @@
 // ===== 目標清單 =====
 var TARGETS = [
+    { date: "2025-05-06", name: "「心情低落」", secret: true },
+    { date: "2025-07-08", name: "第一次自殘", secret: true },
+    { date: "2026-06-28", name: "「轉折點」", secret: true },
+    { date: "2026-07-15", name: "「迴光返照」", secret: true },
+    { date: "2026-09-22", name: "「新生」", secret: true },
     { date: "2026-12-19", name: "冬休み" },
     { date: "2027-01-01", name: "新年" },
     { date: "2028-03-16", name: "語学学校卒業" },
     { date: "2028-07-21", name: "「治療」", secret: true },
     { date: "2032-03-31", name: "大学卒業" },
-    { date: "2034-03-27", name: "「新生」", secret: true },
+    { date: "2034-03-27", name: "真正的「新生」", secret: true },
 ];
 
 // ===== 隱藏模式 =====
@@ -24,6 +29,7 @@ var timeFmt = new Intl.DateTimeFormat("ja-JP", {
     hour: "2-digit", minute: "2-digit", second: "2-digit"
 });
 var dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo" });
+var lastCountdownState = null;
 
 // ===== 計算距離目標的天數 =====
 function daysUntil(dateStr, today) {
@@ -35,22 +41,39 @@ function daysUntil(dateStr, today) {
 }
 
 // ===== 更新時鐘 =====
-function updateClock() {
+function updateClock(animate) {
     var now = new Date();
     document.getElementById("tokyo-time").textContent = timeFmt.format(now);
 
     var today = dateFmt.format(now).split("-");
+    var state = today.join("-") + ":" + secretMode;
+    if (state === lastCountdownState) return;
+    var playAnimation = lastCountdownState === null || animate === true;
+    lastCountdownState = state;
+    var countdown = document.getElementById("countdown");
     var rows = TARGETS.filter(function (t) {
         return secretMode || !t.secret;
-    }).map(function (t) {
+    }).map(function (t, index) {
         var days = daysUntil(t.date, today);
-        var text;
-        if (days > 0)        text = "距離 " + t.name + " 還有 <strong>" + days + "</strong> 天";
-        else if (days === 0) text = t.name + " 就是今天！";
-        else                 text = t.name + " 已過 <strong>" + (-days) + "</strong> 天";
-        return "<div class=\"countdown-row\">" + text + "</div>";
+        var row = document.createElement("div");
+        row.className = "countdown-row" + (playAnimation ? " countdown-enter" : "");
+        row.tabIndex = 0;
+        if (playAnimation) row.style.setProperty("--countdown-delay", (index * 120) + "ms");
+        if (days === 0) {
+            row.append(document.createTextNode(t.name + " 就是今天！"));
+        } else {
+            var number = document.createElement("strong");
+            number.textContent = Math.abs(days);
+            row.append(document.createTextNode(days > 0 ? "距離 " + t.name + " 還有 " : t.name + " 已過 "),
+                number, document.createTextNode(" 天"));
+        }
+        var date = document.createElement("span");
+        date.className = "countdown-date";
+        date.textContent = t.date;
+        row.append(date);
+        return row;
     });
-    document.getElementById("countdown").innerHTML = rows.join("");
+    countdown.replaceChildren.apply(countdown, rows);
 }
 
 // ===== 切換隱藏模式 =====
@@ -63,7 +86,7 @@ document.getElementById("secret-toggle").addEventListener("click", function () {
     document.getElementById("name-divider").classList.toggle("trans", secretMode);
     document.getElementById("footer-divider").classList.toggle("trans", secretMode);
     document.getElementById("banner-progress").classList.toggle("trans", secretMode);
-    updateClock();
+    updateClock(true);
     document.dispatchEvent(new Event("secret-mode-change"));
 });
 
