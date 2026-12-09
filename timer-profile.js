@@ -1,6 +1,6 @@
 // ===== 目標清單 =====
 var TARGETS = [
-    { date: "2025-05-06", name: "「心情低落」", secret: true },
+    { date: "2025-05-06", name: "「輕度抑郁」", secret: true },
     { date: "2025-07-08", name: "第一次自殘", secret: true },
     { date: "2026-06-28", name: "「轉折點」", secret: true },
     { date: "2026-07-15", name: "「迴光返照」", secret: true },
