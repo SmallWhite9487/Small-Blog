@@ -962,6 +962,10 @@
             savedSource = snapshot;
             savedName = nameInput.value = activeName;
             nameRow.hidden = true;
+            if (result.warning) {
+                setStatus(result.warning, true);
+                return;
+            }
             try {
                 await refreshFiles(activeName);
             } catch (error) {

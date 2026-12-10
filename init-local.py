@@ -1,13 +1,7 @@
 import json
-import hashlib
 import os
 import re
-from datetime import datetime, timedelta, timezone
-from email.utils import format_datetime
-from urllib.parse import urlencode
-from xml.etree import ElementTree as ET
-
-SITE_URL = "https://blog.smallweb.work/"
+from rss_generator import write_rss
 
 class ArticleManager:
     def __init__(self):
@@ -73,31 +67,7 @@ class ArticleManager:
     def write_rss(self):
         with open("posts.json", encoding="utf-8") as file:
             posts = json.load(file)
-        rss = ET.Element("rss", version="2.0")
-        channel = ET.SubElement(rss, "channel")
-        ET.SubElement(channel, "title").text = "千穹日記 - ちそらにっき"
-        ET.SubElement(channel, "link").text = SITE_URL
-        ET.SubElement(channel, "description").text = "千穹日記的文章更新"
-        posts = sorted(posts, key=lambda post: (post["date"], post["file"]), reverse=True)
-        for post in posts:
-            if not post["file"].lower().endswith((".md", ".html")):
-                continue
-            hidden = post["secret"]
-            url = SITE_URL if hidden else SITE_URL + "?" + urlencode({"article": post["file"]})
-            guid = ("urn:sha256:" + hashlib.sha256(post["file"].encode("utf-8")).hexdigest()
-                    if hidden else url)
-            title = "已隱藏 / Hidden" if hidden else post["title"]
-            item = ET.SubElement(channel, "item")
-            ET.SubElement(item, "title").text = title
-            ET.SubElement(item, "link").text = url
-            ET.SubElement(item, "guid", isPermaLink="false" if hidden else "true").text = guid
-            ET.SubElement(item, "description").text = title
-            if post["date"]:
-                date = datetime.strptime(post["date"], "%Y-%m-%d")
-                date = date.replace(tzinfo=timezone(timedelta(hours=9)))
-                ET.SubElement(item, "pubDate").text = format_datetime(date)
-        ET.indent(rss, space="  ")
-        ET.ElementTree(rss).write("rss.xml", encoding="utf-8", xml_declaration=True)
+        write_rss(os.getcwd(), posts)
 
 if __name__ == "__main__":
     manager = ArticleManager()

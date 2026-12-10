@@ -52,31 +52,64 @@ const xmlEscape = value => String(value).replace(/[<>&"']/g, char => ({
 })[char]);
 
 // ===== 生成 RSS 項目 =====
-const items = posts.sort((a, b) => {
-  const first = `${a.date}\0${a.file}`;
-  const second = `${b.date}\0${b.file}`;
-  return first < second ? 1 : first > second ? -1 : 0;
-}).map(post => {
+const statePath = path.join(__dirname, 'rss-state.json');
+const state = fs.existsSync(statePath)
+  ? JSON.parse(fs.readFileSync(statePath, 'utf8'))
+  : { version: 1, articles: {} };
+if (state.version !== 1 || !state.articles || typeof state.articles !== 'object' || Array.isArray(state.articles)) {
+  throw new Error('RSS 狀態檔格式無效。');
+}
+const now = new Date();
+const items = [];
+for (const post of posts) {
+  const key = crypto.createHash('sha256').update(post.file, 'utf8').digest('hex');
+  const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, post.file))).digest('hex');
+  let record = state.articles[key];
+  if (!Object.prototype.hasOwnProperty.call(state.articles, key)) {
+    record = { hash, updates: [] };
+    state.articles[key] = record;
+  }
+  if (!record || typeof record !== 'object' || typeof record.hash !== 'string' || !Array.isArray(record.updates)) {
+    throw new Error('RSS 文章狀態格式無效。');
+  }
+  if (record.hash !== hash) {
+    record.updates.push({ id: crypto.randomUUID(), date: now.toISOString() });
+    record.hash = hash;
+  }
+  record.updates = record.updates.slice(-1);
   const file = encodeURIComponent(post.file)
     .replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
     .replace(/%20/g, '+');
-  const link = xmlEscape(post.secret ? siteUrl : `${siteUrl}?article=${file}`);
+  const link = post.secret ? siteUrl : `${siteUrl}?article=${file}`;
   const guid = post.secret
-    ? `urn:sha256:${crypto.createHash('sha256').update(post.file, 'utf8').digest('hex')}`
+    ? `urn:sha256:${key}`
     : link;
-  let published = '';
+  let date = null;
   if (post.date) {
-    const date = new Date(`${post.date}T00:00:00+09:00`);
+    date = new Date(`${post.date}T00:00:00+09:00`);
     if (Number.isNaN(date.getTime()) || new Date(date.getTime() + 9 * 3600000).toISOString().slice(0, 10) !== post.date) {
       throw new Error(`無效的文章日期：${post.date}`);
     }
-    published = `\n      <pubDate>${date.toUTCString()}</pubDate>`;
   }
-  const title = xmlEscape(post.secret ? '已隱藏 / Hidden' : post.title);
+  const title = post.secret ? '已隱藏 / Hidden' : post.title;
+  if (record.updates.length) {
+    const update = record.updates[0];
+    const updated = new Date(update.date);
+    if (Number.isNaN(updated.getTime())) throw new Error('RSS 更新日期無效。');
+    items.push({ date: updated, title: post.secret ? title : `更新：${title}`,
+      link, guid: `urn:uuid:${update.id}`, permalink: false });
+  } else {
+    items.push({ date, title, link, guid, permalink: !post.secret });
+  }
+}
+items.sort((a, b) => (b.date ? b.date.getTime() : -Infinity) - (a.date ? a.date.getTime() : -Infinity));
+const itemXml = items.map(item => {
+  const title = xmlEscape(item.title);
+  const published = item.date ? `\n      <pubDate>${item.date.toUTCString()}</pubDate>` : '';
   return `    <item>
       <title>${title}</title>
-      <link>${link}</link>
-      <guid isPermaLink="${post.secret ? 'false' : 'true'}">${guid}</guid>
+      <link>${xmlEscape(item.link)}</link>
+      <guid isPermaLink="${item.permalink ? 'true' : 'false'}">${xmlEscape(item.guid)}</guid>
       <description>${title}</description>${published}
     </item>`;
 }).join('\n');
@@ -88,8 +121,18 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
     <title>千穹日記 - ちそらにっき</title>
     <link>${siteUrl}</link>
     <description>千穹日記的文章更新</description>
-${items}
+${itemXml}
   </channel>
 </rss>
 `;
-fs.writeFileSync(path.join(__dirname, 'rss.xml'), rss, 'utf-8');
+function atomicWrite(target, data) {
+  const temporary = `${target}.${crypto.randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temporary, data, { encoding: 'utf8', flag: 'wx' });
+    fs.renameSync(temporary, target);
+  } finally {
+    if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+  }
+}
+atomicWrite(path.join(__dirname, 'rss.xml'), rss);
+atomicWrite(statePath, `${JSON.stringify(state, null, 2)}\n`);

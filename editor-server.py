@@ -10,6 +10,7 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_from_directory
 from werkzeug.serving import make_server
+from rss_generator import write_rss
 
 ROOT = Path(__file__).resolve().parent
 ARTICLES = ROOT / "articles"
@@ -155,7 +156,14 @@ def save_article():
                 if revision(path.read_bytes()) != expected:
                     return jsonify(error="文章已在外部修改，未覆蓋。請複製內容後重新載入。"), 409
                 atomic_write(path, source)
-        return jsonify(name=path.name, revision=revision(source))
+            warning = None
+            try:
+                posts = json.loads(POSTS.read_text(encoding="utf-8"))
+                write_rss(ROOT, posts)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                app.logger.exception("文章已儲存，但 RSS 更新失敗")
+                warning = f"文章已儲存，但 RSS 更新失敗：{error}"
+        return jsonify(name=path.name, revision=revision(source), warning=warning)
     except FileExistsError:
         return jsonify(error="同名文章已存在，未覆蓋。"), 409
     except FileNotFoundError:
@@ -171,7 +179,7 @@ def save_article():
 def static_file(filename):
     path = (ROOT / filename).resolve()
     allowed = (filename in {"editor.js", "style.css", "banner.js", "blog.js",
-                            "timer-profile.js", "markdown-extensions.js", "posts.json"} or
+                            "timer-profile.js", "markdown-extensions.js", "posts.json", "rss.xml"} or
                filename.startswith(("articles/", "items/")))
     if not allowed or not path.is_relative_to(ROOT) or not path.is_file():
         abort(404)
