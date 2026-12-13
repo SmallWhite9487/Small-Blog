@@ -2,7 +2,6 @@ import hashlib
 import json
 import os
 import tempfile
-import uuid
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -54,25 +53,32 @@ def write_rss(root, posts):
         if (not isinstance(record, dict) or not isinstance(record.get("hash"), str)
                 or not isinstance(record.get("updates"), list)):
             raise ValueError("RSS 文章狀態格式無效。")
-        if record["hash"] != digest:
-            record["updates"].append({"id": str(uuid.uuid4()), "date": now.isoformat().replace("+00:00", "Z")})
-            record["hash"] = digest
-        record["updates"] = record["updates"][-1:]
-
         hidden = post["secret"]
         url = SITE_URL if hidden else SITE_URL + "?" + urlencode({"article": post["file"]})
         title = "已隱藏 / Hidden" if hidden else post["title"]
-        guid = "urn:sha256:" + key if hidden else url
+        if "guid" not in record:
+            if record["updates"]:
+                record["guid"] = "urn:uuid:" + record["updates"][-1]["id"]
+            else:
+                record["guid"] = "urn:sha256:" + key if hidden else url
+        if not isinstance(record["guid"], str) or not record["guid"]:
+            raise ValueError("RSS 文章識別碼無效。")
+        if hidden and not record["guid"].startswith(("urn:uuid:", "urn:sha256:")):
+            record["guid"] = "urn:sha256:" + key
+        if record["hash"] != digest:
+            record["updates"] = [{"date": now.isoformat().replace("+00:00", "Z")}]
+            record["hash"] = digest
+        record["updates"] = record["updates"][-1:]
+
+        guid = record["guid"]
         published = None
         if post["date"]:
             published = datetime.strptime(post["date"], "%Y-%m-%d").replace(
                 tzinfo=timezone(timedelta(hours=9)))
         if record["updates"]:
             update = record["updates"][0]
-            updated = datetime.fromisoformat(update["date"].replace("Z", "+00:00"))
-            items.append((updated, title, url, "urn:uuid:" + update["id"], False))
-        else:
-            items.append((published, title, url, guid, not hidden))
+            published = datetime.fromisoformat(update["date"].replace("Z", "+00:00"))
+        items.append((published, title, url, guid, not hidden and guid == url))
 
     items.sort(key=lambda item: item[0].timestamp() if item[0] else float("-inf"), reverse=True)
     for published, title, url, guid, permalink in items:
