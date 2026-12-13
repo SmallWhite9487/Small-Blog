@@ -823,7 +823,7 @@
                 renderVisualArticle();
             }
             resolveArticleUrls(content, { file: `articles/${activeName || 'draft.md'}` });
-            initializeStateIndicators(content, updateStateIndicator);
+            initializeStateIndicators(content, updateStateIndicator, { file: `articles/${activeName || 'draft.md'}` });
             if (previewOnly) {
                 enablePosterPreview();
             } else {
@@ -1154,7 +1154,7 @@
         if (syncVisual()) {
             recordManualHistory(before);
             resolveArticleUrls(content, { file: `articles/${activeName || 'draft.md'}` });
-            initializeStateIndicators(content, updateStateIndicator);
+            initializeStateIndicators(content, updateStateIndicator, { file: `articles/${activeName || 'draft.md'}` });
         }
     }
 
@@ -1323,7 +1323,7 @@
             url: { name: 'url', values: [nested, ''] },
             hide: { name: 'hide', values: [nested, ''] },
             time: { name: 'time', values: ['', 'd'] },
-            state: { name: 'state', values: ['', plain, '', 'r'] },
+            state: { name: 'state', values: ['', nested, '', 'r'] },
             card: { name: 'mini_view_card', values: [nested, '5.0', '', ''] },
             sort: { name: 'mini_view_card', values: [nested, '5.0', '', ''] },
             series: { name: 'mini_view_card', values: ['', nested, '5.0', '', ''] }

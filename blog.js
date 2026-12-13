@@ -163,14 +163,22 @@ function articleHtml(post, source) {
     return DOMPurify.sanitize(html);
 }
 
-function initializeStateIndicators(root, updateIndicator = (indicator, update) => update()) {
+function disableExcerptTabStops(root) {
+    root.querySelectorAll('a, button, input, select, textarea, .c-state').forEach(element => {
+        element.tabIndex = -1;
+    });
+}
+
+function initializeStateIndicators(root, updateIndicator = (indicator, update) => update(), post) {
     root.querySelectorAll('.c-state[data-state-url]').forEach(indicator => {
         if (indicator.dataset.stateStarted) return;
+        if (post) indicator.dataset.stateArticle = post.file;
         indicator.dataset.stateStarted = 'true';
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 5000);
         const label = indicator.querySelector('.c-state-text');
         async function check() {
+            let online = false;
             try {
                 const url = new URL(indicator.dataset.stateUrl);
                 if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
@@ -182,19 +190,27 @@ function initializeStateIndicators(root, updateIndicator = (indicator, update) =
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
                 if (!data || data.status !== 'ok') throw new Error('健康檢查未回傳 status: ok。');
-                updateIndicator(indicator, () => {
-                    indicator.classList.add('c-state-online');
-                    label.textContent = indicator.dataset.stateOnline;
-                });
+                online = true;
             } catch (error) {
                 console.warn('狀態檢查失敗：', indicator.dataset.stateUrl, error);
-                updateIndicator(indicator, () => {
-                    indicator.classList.add('c-state-offline');
-                    label.textContent = indicator.dataset.stateOffline;
-                });
             } finally {
                 clearTimeout(timer);
             }
+            if (!indicator.isConnected) return;
+            updateIndicator(indicator, () => {
+                indicator.classList.add(online ? 'c-state-online' : 'c-state-offline');
+                try {
+                    const text = online ? indicator.dataset.stateOnline : indicator.dataset.stateOffline;
+                    label.innerHTML = DOMPurify.sanitize(renderSecretText(text, !indicator.closest('a')));
+                    const article = indicator.dataset.stateArticle && { file: indicator.dataset.stateArticle };
+                    if (article) resolveArticleUrls(label, article);
+                    if (indicator.closest('.article-excerpt')) disableExcerptTabStops(label);
+                    initializeStateIndicators(label, updateIndicator, article);
+                } catch (error) {
+                    console.error('狀態文字渲染失敗：', error);
+                    label.textContent = '[狀態文字無法顯示]';
+                }
+            });
         }
         check();
     });
@@ -533,12 +549,10 @@ function renderCardPreview(preview) {
         } else {
             const result = markdownPreview(preview.source);
             preview.excerpt.innerHTML = result.html;
-            if (!preview.article.hidden) initializeStateIndicators(preview.excerpt);
+            if (!preview.article.hidden) initializeStateIndicators(preview.excerpt, undefined, preview.post);
             preview.excerpt.classList.toggle('is-truncated', result.truncated);
             resolveArticleUrls(preview.excerpt, preview.post);
-            preview.excerpt.querySelectorAll('a, button, input, select, textarea, .c-state').forEach(element => {
-                element.tabIndex = -1;
-            });
+            disableExcerptTabStops(preview.excerpt);
         }
         let characters = 0;
         for (const character of text) {
@@ -587,7 +601,7 @@ function renderOpenArticle() {
             renderMarkdownArticle(source);
         }
         resolveArticleUrls(content, post);
-        initializeStateIndicators(content);
+        initializeStateIndicators(content, undefined, post);
         enablePosterPreview();
     } catch (err) {
         clearArticleToc();

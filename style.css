@@ -659,10 +659,10 @@
     color: #8b949e;
     font-weight: bold;
 }
-.c-state-online .c-state-dot { /* 服務正常的綠色圓點 */
+.c-state-online > .c-state-dot { /* 服務正常的綠色圓點 */
     color: #3fb950;
 }
-.c-state-offline .c-state-dot { /* 請求失敗的紅色圓點 */
+.c-state-offline > .c-state-dot { /* 請求失敗的紅色圓點 */
     color: #f85149;
 }
 .article-content img, .article-excerpt img { /* 文章內容中的圖片 */
