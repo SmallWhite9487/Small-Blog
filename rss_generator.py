@@ -70,8 +70,7 @@ def write_rss(root, posts):
         if record["updates"]:
             update = record["updates"][0]
             updated = datetime.fromisoformat(update["date"].replace("Z", "+00:00"))
-            items.append((updated, title if hidden else "更新：" + title,
-                          url, "urn:uuid:" + update["id"], False))
+            items.append((updated, title, url, "urn:uuid:" + update["id"], False))
         else:
             items.append((published, title, url, guid, not hidden))
 

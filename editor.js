@@ -29,6 +29,7 @@
             <button type="button" data-action="url">自訂連結</button>
             <button type="button" data-action="hide">隱藏文字</button>
             <button type="button" data-action="time">日期計數</button>
+            <button type="button" data-action="state">網站狀態</button>
             <button type="button" data-action="card">評分卡</button>
             <button type="button" data-action="sort">排序區塊</button>
             <button type="button" data-action="series">系列</button>
@@ -74,7 +75,7 @@
         h1: 'H₁', h2: 'H₂', h3: 'H₃', bold: '𝐁', italic: '𝑰',
         strike: 'S̶', code: '‹›', quote: '❝', list: '☷', link: '↗',
         image: '▧', ruby: 'あ', url: '↗̲', hide: '◉', time: '◷',
-        card: '★', sort: '⇅', series: '▤', placeholder: '□'
+        state: '●', card: '★', sort: '⇅', series: '▤', placeholder: '□'
     };
     toolbar.querySelectorAll('button[data-action]').forEach(button => {
         const label = button.textContent;
@@ -96,6 +97,16 @@
     let manualCursor = 0;
     const blockOriginals = new WeakMap();
     const rawComments = new WeakMap();
+
+    function updateStateIndicator(indicator, update) {
+        let block = indicator;
+        while (block.parentElement && block.parentElement !== content) block = block.parentElement;
+        const original = block.parentElement === content ? blockOriginals.get(block) : null;
+        // 狀態更新不是文章編輯；僅在區塊未變更時同步快照。
+        const unchanged = original && original.html === block.innerHTML;
+        update();
+        if (unchanged) original.html = block.innerHTML;
+    }
 
     function dirty() {
         return composing || !visualValid || source.value !== savedSource || (!currentRevision && nameInput.value !== savedName);
@@ -373,7 +384,8 @@
         hide: ['一般模式文字', '隱藏模式文字'], secret: ['一般模式文字', '隱藏模式文字'],
         time: ['日期（YYYY-MM-DD）', '單位（y、m、d）'],
         time_counter: ['日期（YYYY-MM-DD）', '單位（y、m、d）'],
-        mini_view_card: ['作品標題', '評分（1.0–5.0）', '評論', '海報網址']
+        mini_view_card: ['作品標題', '評分（1.0–5.0）', '評論', '海報網址'],
+        state: ['健康檢查網址', '在線文字', '離線文字', '文字位置（r 或 l）']
     };
 
     function commandInfo(raw) {
@@ -436,6 +448,9 @@
         editFields(`編輯 c_${info.name}`, commandLabels[info.name], info.args, values => {
             if (values.every((value, index) => value === info.args[index])) return;
             if (info.name === 'time' || info.name === 'time_counter') timeCounter(values[0], values[1]);
+            if (info.name === 'state' && !['r', 'l'].includes(values[3])) {
+                throw new Error('文字位置必須是 r 或 l。');
+            }
             if (info.name === 'mini_view_card' &&
                 (!/^\d+(?:\.\d+)?$/.test(values[1]) || Number(values[1]) < 1 || Number(values[1]) > 5)) {
                 throw new Error('評分必須介於 1.0 至 5.0。');
@@ -808,6 +823,7 @@
                 renderVisualArticle();
             }
             resolveArticleUrls(content, { file: `articles/${activeName || 'draft.md'}` });
+            initializeStateIndicators(content, updateStateIndicator);
             if (previewOnly) {
                 enablePosterPreview();
             } else {
@@ -1138,6 +1154,7 @@
         if (syncVisual()) {
             recordManualHistory(before);
             resolveArticleUrls(content, { file: `articles/${activeName || 'draft.md'}` });
+            initializeStateIndicators(content, updateStateIndicator);
         }
     }
 
@@ -1306,6 +1323,7 @@
             url: { name: 'url', values: [nested, ''] },
             hide: { name: 'hide', values: [nested, ''] },
             time: { name: 'time', values: ['', 'd'] },
+            state: { name: 'state', values: ['', plain, '', 'r'] },
             card: { name: 'mini_view_card', values: [nested, '5.0', '', ''] },
             sort: { name: 'mini_view_card', values: [nested, '5.0', '', ''] },
             series: { name: 'mini_view_card', values: ['', nested, '5.0', '', ''] }
@@ -1319,6 +1337,9 @@
             const args = action === 'series' ? values.slice(1) : values;
             if (action === 'series' && !values[0].trim()) throw new Error('系列名稱不能為空。');
             if (definition.name === 'time') timeCounter(args[0], args[1]);
+            if (definition.name === 'state' && !['r', 'l'].includes(args[3])) {
+                throw new Error('文字位置必須是 r 或 l。');
+            }
             if (definition.name === 'mini_view_card' &&
                 (!/^\d+(?:\.\d+)?$/.test(args[1]) || Number(args[1]) < 1 || Number(args[1]) > 5)) {
                 throw new Error('評分必須介於 1.0 至 5.0。');

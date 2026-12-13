@@ -639,6 +639,32 @@
 :is(.article-content, .article-excerpt, .mini-view-modal) a.c-link:hover { /* 自訂連結懸停效果 */
     background-color: rgba(88, 166, 255, 0.2);
 }
+.c-state { /* 網站狀態小標籤 */
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    background: #21262d;
+    color: #e6edf3;
+    transition: background-color 0.2s ease;
+}
+.c-state:hover, .c-state:focus-visible { /* 狀態標籤懸停高光 */
+    background: #30363d;
+}
+.c-state-l { /* 文字在左、圓點在右 */
+    flex-direction: row-reverse;
+}
+.c-state-dot { /* 狀態圓點預設顏色 */
+    color: #8b949e;
+    font-weight: bold;
+}
+.c-state-online .c-state-dot { /* 服務正常的綠色圓點 */
+    color: #3fb950;
+}
+.c-state-offline .c-state-dot { /* 請求失敗的紅色圓點 */
+    color: #f85149;
+}
 .article-content img, .article-excerpt img { /* 文章內容中的圖片 */
     max-width: 100%;
     height: auto;

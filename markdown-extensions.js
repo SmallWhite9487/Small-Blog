@@ -175,6 +175,7 @@ function parseMiniViewSeries(source) {
 
 function parseNestedCommand(source, depth) {
     return parseCommandArguments(source, 'mini_view_card', 4, depth)
+        || parseCommandArguments(source, 'state', 4, depth)
         || parseCommand(source, COMMAND_NAMES, depth);
 }
 
@@ -196,8 +197,8 @@ function renderSecretText(text, allowLinks = true) {
         let result = '';
         let index = 0;
         const pattern = allowLinks
-            ? /c_(?:pronouns|ruby|time_counter|time|link|url|secret|hide|mini_view_card)\(/g
-            : /c_(?:pronouns|ruby|time_counter|time|secret|hide)\(/g;
+            ? /c_(?:pronouns|ruby|time_counter|time|link|url|secret|hide|mini_view_card|state)\(/g
+            : /c_(?:pronouns|ruby|time_counter|time|secret|hide|state)\(/g;
         let match;
         while ((match = pattern.exec(text))) {
             const remaining = text.slice(match.index);
@@ -290,6 +291,29 @@ if (window.marked) {
                     `<span aria-hidden="true">${ratingLabel} / 5</span></span>` +
                     `<span class="mini-view-comment">${renderSecretText(comment)}</span>` +
                     `</span></span>`;
+            }
+        }, {
+            // c_state("網址", "在線文字", "離線文字", "r/l")；r 表示文字在圓點右側。
+            name: 'state',
+            level: 'inline',
+            start(source) {
+                return source.indexOf('c_state(');
+            },
+            tokenizer(source) {
+                const command = parseCommandArguments(source, 'state', 4);
+                if (command) return { type: 'state', ...command };
+            },
+            renderer(token) {
+                const [url, online, offline, position] = token.args;
+                if (!['r', 'l'].includes(position)) {
+                    console.error('狀態指令位置無效：', position);
+                    return '<span role="alert">[狀態位置無效：請使用 r 或 l]</span>';
+                }
+                return `<span class="c-state c-state-${position}" data-state-url="${escapeHtmlAttribute(url)}" ` +
+                    `data-state-online="${escapeHtmlAttribute(online)}" data-state-offline="${escapeHtmlAttribute(offline)}" ` +
+                    `title="${escapeHtmlAttribute(url)}" tabindex="0" role="status">` +
+                    '<span class="c-state-dot" aria-hidden="true">・</span>' +
+                    '<span class="c-state-text">檢查中…</span></span>';
             }
         }, {
             name: 'customLink',

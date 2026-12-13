@@ -163,6 +163,43 @@ function articleHtml(post, source) {
     return DOMPurify.sanitize(html);
 }
 
+function initializeStateIndicators(root, updateIndicator = (indicator, update) => update()) {
+    root.querySelectorAll('.c-state[data-state-url]').forEach(indicator => {
+        if (indicator.dataset.stateStarted) return;
+        indicator.dataset.stateStarted = 'true';
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const label = indicator.querySelector('.c-state-text');
+        async function check() {
+            try {
+                const url = new URL(indicator.dataset.stateUrl);
+                if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+                    throw new Error('狀態網址必須是 HTTP(S) 網址且不能包含使用者憑證。');
+                }
+                const response = await fetch(url.href, {
+                    signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error'
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                if (!data || data.status !== 'ok') throw new Error('健康檢查未回傳 status: ok。');
+                updateIndicator(indicator, () => {
+                    indicator.classList.add('c-state-online');
+                    label.textContent = indicator.dataset.stateOnline;
+                });
+            } catch (error) {
+                console.warn('狀態檢查失敗：', indicator.dataset.stateUrl, error);
+                updateIndicator(indicator, () => {
+                    indicator.classList.add('c-state-offline');
+                    label.textContent = indicator.dataset.stateOffline;
+                });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+        check();
+    });
+}
+
 function articleText(html) {
     const template = document.createElement('template');
     template.innerHTML = html;
@@ -265,6 +302,10 @@ function openMiniViewModal(card, trigger) {
     miniViewModalTitle.replaceChildren(...title.cloneNode(true).childNodes);
     miniViewModalRating.replaceChildren(rating.cloneNode(true));
     miniViewModalComment.replaceChildren(...comment.cloneNode(true).childNodes);
+    miniViewModal.querySelectorAll('.c-state:not(.c-state-online):not(.c-state-offline)').forEach(indicator => {
+        delete indicator.dataset.stateStarted;
+    });
+    initializeStateIndicators(miniViewModal);
     if (!trigger) card.tabIndex = -1;
     (trigger || card).focus({ preventScroll: true });
     miniViewModal.showModal();
@@ -492,9 +533,10 @@ function renderCardPreview(preview) {
         } else {
             const result = markdownPreview(preview.source);
             preview.excerpt.innerHTML = result.html;
+            if (!preview.article.hidden) initializeStateIndicators(preview.excerpt);
             preview.excerpt.classList.toggle('is-truncated', result.truncated);
             resolveArticleUrls(preview.excerpt, preview.post);
-            preview.excerpt.querySelectorAll('a, button, input, select, textarea').forEach(element => {
+            preview.excerpt.querySelectorAll('a, button, input, select, textarea, .c-state').forEach(element => {
                 element.tabIndex = -1;
             });
         }
@@ -545,6 +587,7 @@ function renderOpenArticle() {
             renderMarkdownArticle(source);
         }
         resolveArticleUrls(content, post);
+        initializeStateIndicators(content);
         enablePosterPreview();
     } catch (err) {
         clearArticleToc();
