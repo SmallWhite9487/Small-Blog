@@ -639,6 +639,27 @@
 :is(.article-content, .article-excerpt, .mini-view-modal) a.c-link:hover { /* 自訂連結懸停效果 */
     background-color: rgba(88, 166, 255, 0.2);
 }
+.text-divider { /* 帶文字的置中分隔線 */
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    box-sizing: border-box;
+    width: 100%;
+    padding-inline: 1em;
+}
+.text-divider::before, .text-divider::after { /* 分隔線兩側線條 */
+    content: "";
+    flex: 1 1 0;
+    min-width: 1em;
+    border-top: 1px solid #0d1117;
+}
+.text-divider-label { /* 分隔線中央文字 */
+    min-width: 0;
+    text-align: center;
+}
+.editor-protected:has(> .text-divider) { /* 編輯區分隔線佔滿正文 */
+    display: block;
+}
 .c-state { /* 網站狀態小標籤 */
     display: inline-flex;
     align-items: center;

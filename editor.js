@@ -34,6 +34,7 @@
             <button type="button" data-action="sort">排序區塊</button>
             <button type="button" data-action="series">系列</button>
             <button type="button" data-action="placeholder">佔位符</button>
+            <button type="button" data-action="divider">文字分隔線</button>
             <form class="editor-url-form" hidden>
                 <label>網址 <input aria-label="連結或圖片網址" required></label>
                 <button type="submit" title="確認網址" aria-label="確認網址">✓</button>
@@ -75,7 +76,7 @@
         h1: 'H₁', h2: 'H₂', h3: 'H₃', bold: '𝐁', italic: '𝑰',
         strike: 'S̶', code: '‹›', quote: '❝', list: '☷', link: '↗',
         image: '▧', ruby: 'あ', url: '↗̲', hide: '◉', time: '◷',
-        state: '●', card: '★', sort: '⇅', series: '▤', placeholder: '□'
+        state: '●', card: '★', sort: '⇅', series: '▤', placeholder: '□', divider: '─'
     };
     toolbar.querySelectorAll('button[data-action]').forEach(button => {
         const label = button.textContent;
@@ -480,7 +481,7 @@
         part.element = span;
         span.innerHTML = DOMPurify.sanitize(marked.Parser.parseInline([token], marked.defaults));
         const info = commandInfo(token.raw);
-        if (info || token.type === 'placeholder') {
+        if (info || token.type === 'placeholder' || token.type === 'textDivider') {
             span.classList.add('editor-command');
             span.tabIndex = 0;
             span.setAttribute('role', 'button');
@@ -514,6 +515,13 @@
         };
         if (commandInfo(element.dataset.editorRaw)) {
             commandEditor(element.dataset.editorRaw, update, remove);
+        } else if (parseTextDivider(element.dataset.editorRaw)?.raw === element.dataset.editorRaw) {
+            const divider = parseTextDivider(element.dataset.editorRaw);
+            editFields('編輯文字分隔線', ['文字'], [divider.text], values => {
+                const raw = `[--${values[0]}--]`;
+                if (parseTextDivider(raw)?.raw !== raw) throw new Error('分隔線內容無效。');
+                update(raw);
+            }, remove);
         } else {
             editFields('佔位符', [], [], () => {}, remove);
         }
@@ -1314,6 +1322,15 @@
         }
         if (action === 'placeholder') {
             insertInlineCommand(range, '[PlaceHolder]');
+            return;
+        }
+        if (action === 'divider') {
+            const selected = selectedCommandText(range, true);
+            editFields('新增文字分隔線', ['文字'], [selected], values => {
+                const raw = `[--${values[0]}--]`;
+                if (parseTextDivider(raw)?.raw !== raw) throw new Error('分隔線內容無效。');
+                return () => insertInlineCommand(range, raw);
+            });
             return;
         }
         const plain = selectedCommandText(range, false);

@@ -179,6 +179,35 @@ function parseNestedCommand(source, depth) {
         || parseCommand(source, COMMAND_NAMES, depth);
 }
 
+function parseTextDivider(source) {
+    if (!source.startsWith('[--')) return null;
+    let depth = 1;
+    for (let index = 3; index < source.length;) {
+        if (source[index] === '\n' || source[index] === '\r') return null;
+        if (source[index] === '\\' && index + 1 < source.length) {
+            index += 2;
+            continue;
+        }
+        const command = parseNestedCommand(source.slice(index));
+        if (command) {
+            index += command.raw.length;
+        } else if (source.startsWith('[--', index)) {
+            if (++depth >= MAX_COMMAND_DEPTH) throw new Error('指令嵌套層數過多');
+            index += 3;
+        } else if (source.startsWith('--]', index)) {
+            if (--depth === 0) return { raw: source.slice(0, index + 3), text: source.slice(3, index) };
+            index += 3;
+        } else {
+            index++;
+        }
+    }
+    return null;
+}
+
+function renderTextDivider(html) {
+    return `<span class="text-divider"><span class="text-divider-label">${html}</span></span>`;
+}
+
 function parseSecret(source, depth = 0) {
     const command = parseCommand(source, COMMAND_ALIASES.secret, depth);
     return command && {
@@ -197,15 +226,17 @@ function renderSecretText(text, allowLinks = true) {
         let result = '';
         let index = 0;
         const pattern = allowLinks
-            ? /c_(?:pronouns|ruby|time_counter|time|link|url|secret|hide|mini_view_card|state)\(/g
-            : /c_(?:pronouns|ruby|time_counter|time|secret|hide|state)\(/g;
+            ? /c_(?:pronouns|ruby|time_counter|time|link|url|secret|hide|mini_view_card|state)\(|\[--/g
+            : /c_(?:pronouns|ruby|time_counter|time|secret|hide|state)\(|\[--/g;
         let match;
         while ((match = pattern.exec(text))) {
             const remaining = text.slice(match.index);
-            const command = parseNestedCommand(remaining);
+            const divider = parseTextDivider(remaining);
+            const command = divider || parseNestedCommand(remaining);
             if (!command) continue;
             result += escapeMarkdownText(text.slice(index, match.index));
-            result += marked.parseInline(command.raw);
+            result += divider ? renderTextDivider(renderSecretText(divider.text, allowLinks))
+                : marked.parseInline(command.raw);
             index = match.index + command.raw.length;
             pattern.lastIndex = index;
         }
@@ -243,6 +274,20 @@ if (window.marked) {
                         `<div class="mini-view-series-list">${this.parser.parseInline(entry.cards)}</div></section>`
                     : this.parser.parseInline([entry])).join('');
                 return `<div class="mini-view-sort"><div class="mini-view-sort-list">${entries}</div></div>\n`;
+            }
+        }, {
+            // [--文字--] 生成可包含行內語法的置中分隔線。
+            name: 'textDivider',
+            level: 'inline',
+            start(source) {
+                return source.indexOf('[--');
+            },
+            tokenizer(source) {
+                const divider = parseTextDivider(source);
+                if (divider) return { type: 'textDivider', ...divider, tokens: this.lexer.inlineTokens(divider.text) };
+            },
+            renderer(token) {
+                return renderTextDivider(this.parser.parseInline(token.tokens));
             }
         }, {
             // [PlaceHolder] 在正文保留一個字寬；作為連結標籤時由 Markdown 處理。

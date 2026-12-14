@@ -193,6 +193,9 @@ function initializeStateIndicators(root, updateIndicator = (indicator, update) =
                 online = true;
             } catch (error) {
                 console.warn('狀態檢查失敗：', indicator.dataset.stateUrl, error);
+                if (error instanceof TypeError) {
+                    console.warn('請確認狀態網址有效、網路可用，且 API 允許目前網頁的 CORS 來源。');
+                }
             } finally {
                 clearTimeout(timer);
             }
