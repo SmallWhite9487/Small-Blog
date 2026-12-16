@@ -357,7 +357,7 @@ if (window.marked) {
                 return `<span class="c-state c-state-${position}" data-state-url="${escapeHtmlAttribute(url)}" ` +
                     `data-state-online="${escapeHtmlAttribute(online)}" data-state-offline="${escapeHtmlAttribute(offline)}" ` +
                     `title="${escapeHtmlAttribute(url)}" tabindex="0" role="status">` +
-                    '<span class="c-state-dot" aria-hidden="true">・</span>' +
+                    '<span class="c-state-dot" aria-hidden="true">⬤⠀</span>' +
                     '<span class="c-state-text">檢查中…</span></span>';
             }
         }, {

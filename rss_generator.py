@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 from xml.etree import ElementTree as ET
 
 SITE_URL = "https://blog.smallweb.work/"
+JAPAN_TIME = timezone(timedelta(hours=9))
 
 
 def atomic_write(path, data):
@@ -74,19 +75,22 @@ def write_rss(root, posts):
         published = None
         if post["date"]:
             published = datetime.strptime(post["date"], "%Y-%m-%d").replace(
-                tzinfo=timezone(timedelta(hours=9)))
+                tzinfo=JAPAN_TIME)
+        description = title
         if record["updates"]:
             update = record["updates"][0]
-            published = datetime.fromisoformat(update["date"].replace("Z", "+00:00"))
-        items.append((published, title, url, guid, not hidden and guid == url))
+            published = datetime.fromisoformat(update["date"].replace("Z", "+00:00")).astimezone(JAPAN_TIME)
+            if not hidden:
+                description = f'{title} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
+        items.append((published, title, description, url, guid, not hidden and guid == url))
 
     items.sort(key=lambda item: item[0].timestamp() if item[0] else float("-inf"), reverse=True)
-    for published, title, url, guid, permalink in items:
+    for published, title, description, url, guid, permalink in items:
         item = ET.SubElement(channel, "item")
         ET.SubElement(item, "title").text = title
         ET.SubElement(item, "link").text = url
         ET.SubElement(item, "guid", isPermaLink="true" if permalink else "false").text = guid
-        ET.SubElement(item, "description").text = title
+        ET.SubElement(item, "description").text = description
         if published:
             ET.SubElement(item, "pubDate").text = format_datetime(published)
     ET.indent(rss, space="  ")

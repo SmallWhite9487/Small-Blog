@@ -180,16 +180,20 @@ function initializeStateIndicators(root, updateIndicator = (indicator, update) =
         async function check() {
             let online = false;
             try {
-                const url = new URL(indicator.dataset.stateUrl);
-                if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-                    throw new Error('狀態網址必須是 HTTP(S) 網址且不能包含使用者憑證。');
+                if (indicator.dataset.stateUrl === 'localhost') {
+                    await Promise.resolve();
+                } else {
+                    const url = new URL(indicator.dataset.stateUrl);
+                    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+                        throw new Error('狀態網址必須是 HTTP(S) 網址且不能包含使用者憑證。');
+                    }
+                    const response = await fetch(url.href, {
+                        signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error'
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    if (!data || data.status !== 'ok') throw new Error('健康檢查未回傳 status: ok。');
                 }
-                const response = await fetch(url.href, {
-                    signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error'
-                });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const data = await response.json();
-                if (!data || data.status !== 'ok') throw new Error('健康檢查未回傳 status: ok。');
                 online = true;
             } catch (error) {
                 console.warn('狀態檢查失敗：', indicator.dataset.stateUrl, error);

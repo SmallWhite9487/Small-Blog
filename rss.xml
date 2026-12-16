@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<rss version="2.0" xmlns:dcterms="http://purl.org/dc/terms/">
+<rss version="2.0">
   <channel>
     <title>千穹日記 - ちそらにっき</title>
     <link>https://blog.smallweb.work/</link>
@@ -8,16 +8,15 @@
       <title>作品集</title>
       <link>https://blog.smallweb.work/?article=articles%2F2026-12-13-%E4%BD%9C%E5%93%81%E9%9B%86.md</link>
       <guid isPermaLink="false">urn:uuid:0ef370fb-c5e7-436d-a2d1-97cbabcb31db</guid>
-      <description>作品集 TEST,T:UTC+9 1812</description>
-      <pubDate>Wed, 16 Dec 2026 18:12:00 +0900</pubDate>
-      <dcterms:modified>2026-12-16T18:12:00+09:00</dcterms:modified>
+      <description>作品集 UTC+9 2026/12/16 21:06 Updated</description>
+      <pubDate>Wed, 16 Dec 2026 21:06:47 +0900</pubDate>
     </item>
     <item>
       <title>已隱藏 / Hidden</title>
       <link>https://blog.smallweb.work/</link>
       <guid isPermaLink="false">urn:uuid:858c7154-9d82-4633-9ef3-12b815207b00</guid>
       <description>已隱藏 / Hidden</description>
-      <pubDate>Thu, 10 Dec 2026 18:50:23 +0000</pubDate>
+      <pubDate>Fri, 11 Dec 2026 03:50:23 +0900</pubDate>
     </item>
     <item>
       <title>アニメ・動画のコメント</title>

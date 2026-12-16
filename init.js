@@ -97,6 +97,7 @@ for (const post of posts) {
   record.updates = record.updates.slice(-1);
   const guid = record.guid;
   let date = null;
+  let description = title;
   if (post.date) {
     date = new Date(`${post.date}T00:00:00+09:00`);
     if (Number.isNaN(date.getTime()) || new Date(date.getTime() + 9 * 3600000).toISOString().slice(0, 10) !== post.date) {
@@ -108,18 +109,24 @@ for (const post of posts) {
     const updated = new Date(update.date);
     if (Number.isNaN(updated.getTime())) throw new Error('RSS 更新日期無效。');
     date = updated;
+    if (!post.secret) {
+      const japanTime = new Date(updated.getTime() + 9 * 3600000);
+      const formatted = japanTime.toISOString().slice(0, 16).replace('T', ' ').replace(/-/g, '/');
+      description = `${title} UTC+9 ${formatted} Updated`;
+    }
   }
-  items.push({ date, title, link, guid, permalink: !post.secret && guid === link });
+  items.push({ date, title, description, link, guid, permalink: !post.secret && guid === link });
 }
 items.sort((a, b) => (b.date ? b.date.getTime() : -Infinity) - (a.date ? a.date.getTime() : -Infinity));
 const itemXml = items.map(item => {
   const title = xmlEscape(item.title);
-  const published = item.date ? `\n      <pubDate>${item.date.toUTCString()}</pubDate>` : '';
+  const japanTime = item.date && new Date(item.date.getTime() + 9 * 3600000);
+  const published = japanTime ? `\n      <pubDate>${japanTime.toUTCString().replace('GMT', '+0900')}</pubDate>` : '';
   return `    <item>
       <title>${title}</title>
       <link>${xmlEscape(item.link)}</link>
       <guid isPermaLink="${item.permalink ? 'true' : 'false'}">${xmlEscape(item.guid)}</guid>
-      <description>${title}</description>${published}
+      <description>${xmlEscape(item.description)}</description>${published}
     </item>`;
 }).join('\n');
 
