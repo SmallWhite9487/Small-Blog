@@ -1,7 +1,7 @@
 import json
 import os
 import re
-from rss_generator import write_rss
+from rss_generator import list_rss_articles, write_rss
 
 class ArticleManager:
     def __init__(self):
@@ -64,19 +64,44 @@ class ArticleManager:
             with open("posts.json", "w") as json_file:
                 json.dump([], json_file, indent=4)
 
-    def write_rss(self):
+    def write_rss(self, new_item_revisions):
         with open("posts.json", encoding="utf-8") as file:
             posts = json.load(file)
-        write_rss(os.getcwd(), posts)
+        write_rss(os.getcwd(), posts, new_item_revisions)
+
+
+def select_new_items(root, posts):
+    articles = list_rss_articles(root, posts)
+    if not articles:
+        print("沒有可供選擇的 RSS 文章。")
+        return {}
+    print("選中的文章將使用新 GUID 和時間，在 RSS 中顯示為新項目：")
+    for number, (post, _, status) in enumerate(articles, 1):
+        print(f'{number}. {post["file"]}（{status}）')
+    print("未選中的已修改文章保留原 GUID，但仍會更新 RSS 時間。")
+    while True:
+        choice = input("輸入文章編號（以空格或逗號分隔；直接 Enter 不選）：").strip()
+        numbers = choice.replace(",", " ").split()
+        if all(number.isascii() and number.isdigit() and 1 <= int(number) <= len(articles)
+               for number in numbers):
+            selected = {int(number) for number in numbers}
+            break
+        print("編號無效，請重新輸入。")
+    print("已選擇：" + (", ".join(str(number) for number in sorted(selected)) if selected else "無"))
+    if input("輸入 YES 確認並繼續，其他輸入取消：").strip() != "YES":
+        raise SystemExit("已取消，未更新文章列表及 RSS。")
+    return {articles[number - 1][0]["file"]: articles[number - 1][1] for number in selected}
 
 if __name__ == "__main__":
     manager = ArticleManager()
+    articles = manager.list_articles()
+    posts = [manager.process_json_files(manager.process_files(article)) for article in articles]
+    new_item_revisions = select_new_items(os.getcwd(), posts)
     manager.init_json_file()
-    manager.list_articles()
-    
-    for article in manager.list_articles():
+
+    for article in articles:
         filedata = manager.process_files(article)
         manager.write_json_file(filedata)
-    manager.write_rss()
+    manager.write_rss(new_item_revisions)
 
     

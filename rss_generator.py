@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import tempfile
+import uuid
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -24,8 +25,7 @@ def atomic_write(path, data):
             temporary.unlink()
 
 
-def write_rss(root, posts):
-    root = Path(root)
+def load_state(root):
     state_path = root / "rss-state.json"
     if state_path.exists():
         state = json.loads(state_path.read_text(encoding="utf-8"))
@@ -33,6 +33,39 @@ def write_rss(root, posts):
             raise ValueError("RSS 狀態檔格式無效。")
     else:
         state = {"version": 1, "articles": {}}
+    return state
+
+
+def article_hashes(root, post):
+    key = hashlib.sha256(post["file"].encode("utf-8")).hexdigest()
+    digest = hashlib.sha256((root / post["file"]).read_bytes()).hexdigest()
+    return key, digest
+
+
+def list_rss_articles(root, posts):
+    root = Path(root)
+    state = load_state(root)
+    articles = []
+    for post in posts:
+        if not post["file"].lower().endswith((".md", ".html")):
+            continue
+        key, digest = article_hashes(root, post)
+        status = "新文章"
+        if key in state["articles"]:
+            record = state["articles"][key]
+            if not isinstance(record, dict) or not isinstance(record.get("hash"), str):
+                raise ValueError("RSS 文章狀態格式無效。")
+            status = "已修改" if record["hash"] != digest else "未修改"
+        articles.append((post, digest, status))
+    return articles
+
+
+def write_rss(root, posts, new_item_revisions=None):
+    root = Path(root)
+    state_path = root / "rss-state.json"
+    state = load_state(root)
+    new_item_revisions = dict(new_item_revisions or {})
+    pending = dict(new_item_revisions)
 
     rss = ET.Element("rss", version="2.0")
     channel = ET.SubElement(rss, "channel")
@@ -44,8 +77,7 @@ def write_rss(root, posts):
     for post in posts:
         if not post["file"].lower().endswith((".md", ".html")):
             continue
-        key = hashlib.sha256(post["file"].encode("utf-8")).hexdigest()
-        digest = hashlib.sha256((root / post["file"]).read_bytes()).hexdigest()
+        key, digest = article_hashes(root, post)
         if key not in state["articles"]:
             record = {"hash": digest, "updates": []}
             state["articles"][key] = record
@@ -66,7 +98,13 @@ def write_rss(root, posts):
             raise ValueError("RSS 文章識別碼無效。")
         if hidden and not record["guid"].startswith(("urn:uuid:", "urn:sha256:")):
             record["guid"] = "urn:sha256:" + key
-        if record["hash"] != digest:
+        selected = post["file"] in new_item_revisions
+        if selected:
+            if new_item_revisions[post["file"]] != digest:
+                raise ValueError("選中的文章已再次修改，請重新執行。")
+            record["guid"] = "urn:uuid:" + str(uuid.uuid4())
+            pending.pop(post["file"])
+        if record["hash"] != digest or selected:
             record["updates"] = [{"date": now.isoformat().replace("+00:00", "Z")}]
             record["hash"] = digest
         record["updates"] = record["updates"][-1:]
@@ -84,6 +122,8 @@ def write_rss(root, posts):
                 description = f'{title} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
         items.append((published, title, description, url, guid, not hidden and guid == url))
 
+    if pending:
+        raise ValueError("找不到選中的文章，請重新執行。")
     items.sort(key=lambda item: item[0].timestamp() if item[0] else float("-inf"), reverse=True)
     for published, title, description, url, guid, permalink in items:
         item = ET.SubElement(channel, "item")
