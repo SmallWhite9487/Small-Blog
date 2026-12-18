@@ -21,9 +21,12 @@ let furiganaMode = 'off';
 let furiganaFocusPoint = null;
 let furiganaFocusFrame = null;
 let currentRequest;
+let currentRequestPost;
 let lastLink;
 let currentArticle;
-const cardPreviews = [];
+let articlePosts = [];
+const articleCards = new Map();
+const cardPreviews = new Map();
 
 function reportPreferenceError(error) {
     console.error('假名顯示設定無法儲存或讀取:', error);
@@ -568,23 +571,26 @@ function renderCardPreview(preview) {
         preview.count.textContent = `${characters} 字`;
     } catch (err) {
         console.error('載入文章預覽失敗:', err);
-        preview.excerpt.textContent = '文章預覽載入失敗。';
-        preview.count.textContent = '字數無法取得';
+        preview.excerpt.textContent = '文章預覽載入失敗。 / Failed to load article preview.';
+        preview.count.textContent = '字數無法取得 / Word count unavailable.';
     }
 }
 
-async function loadCardPreview(post, excerpt, count, article) {
+async function loadCardPreview(preview) {
     try {
-        const response = await fetch(articleUrl(post.file));
+        const response = await fetch(articleUrl(preview.post.file), {
+            signal: preview.controller.signal
+        });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const source = await response.text();
-        const preview = { post, source, excerpt, count, article };
-        cardPreviews.push(preview);
+        if (preview.controller.signal.aborted || (preview.post.secret && !secretMode)) return;
+        preview.source = source;
         renderCardPreview(preview);
     } catch (err) {
+        if (preview.controller.signal.aborted) return;
         console.error('載入文章預覽失敗:', err);
-        excerpt.textContent = '文章預覽載入失敗。';
-        count.textContent = '字數無法取得';
+        preview.excerpt.textContent = '文章預覽載入失敗。 / Failed to load article preview.';
+        preview.count.textContent = '字數無法取得 / Word count unavailable.';
     }
 }
 
@@ -618,15 +624,17 @@ function renderOpenArticle() {
 }
 
 async function openArticle(post, link) {
+    if (post.secret && !secretMode) return;
     if (currentRequest) currentRequest.abort();
     const request = new AbortController();
     currentRequest = request;
+    currentRequestPost = post;
     currentArticle = null;
     clearArticleToc();
     lastLink = link;
     list.hidden = true;
     reader.hidden = false;
-    content.textContent = '文章載入中…';
+    content.textContent = '文章載入中… / Loading article…';
     backButton.focus();
 
     try {
@@ -634,18 +642,22 @@ async function openArticle(post, link) {
         const response = await fetch(url, { signal: request.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const source = await response.text();
-        if (request.signal.aborted) return;
+        if (request.signal.aborted || (post.secret && !secretMode)) return;
         currentArticle = { post, source };
         renderOpenArticle();
     } catch (err) {
         if (request.signal.aborted) return;
         console.error('載入文章失敗:', err);
-        content.textContent = '文章載入失敗，請稍後再試。';
+        content.textContent = '文章載入失敗，請稍後再試。 / Failed to load article. Please try again later.';
+    } finally {
+        if (currentRequest === request) currentRequestPost = null;
     }
 }
 
 backButton.addEventListener('click', () => {
     if (currentRequest) currentRequest.abort();
+    currentRequest = null;
+    currentRequestPost = null;
     reader.hidden = true;
     list.hidden = false;
     currentArticle = null;
@@ -655,12 +667,84 @@ backButton.addEventListener('click', () => {
 });
 
 document.addEventListener('secret-mode-change', () => {
-    list.querySelectorAll('.card-blogs[data-secret-only]').forEach(article => {
-        article.hidden = !secretMode;
-    });
-    cardPreviews.forEach(renderCardPreview);
-    if (currentArticle) renderOpenArticle();
+    syncArticleCards();
+    if (!secretMode && (currentArticle?.post.secret || currentRequestPost?.secret)) {
+        if (currentRequest) currentRequest.abort();
+        currentRequest = null;
+        currentRequestPost = null;
+        currentArticle = null;
+        clearArticleToc();
+        content.textContent = '此文章僅在隱藏模式下顯示。';
+    } else if (currentArticle) {
+        renderOpenArticle();
+    }
 });
+
+function createArticleCard(post) {
+    const article = document.createElement('article');
+    article.className = 'card-blogs';
+    if (post.secret) article.dataset.secretOnly = 'true';
+
+    const header = document.createElement('div');
+    header.className = 'card-header';
+    const title = document.createElement('h2');
+    const link = document.createElement('a');
+    link.href = articleUrl(post.file);
+    link.textContent = post.title;
+    link.addEventListener('click', event => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openArticle(post, link);
+    });
+    title.appendChild(link);
+    const date = document.createElement('div');
+    date.className = 'card-types';
+    date.textContent = post.date;
+    header.append(title, date);
+
+    const excerpt = document.createElement('div');
+    excerpt.className = 'article-excerpt';
+    excerpt.textContent = '文章預覽載入中… / Loading article preview…';
+    const preview = document.createElement('div');
+    preview.className = 'excerpt-preview';
+    preview.appendChild(excerpt);
+    const count = document.createElement('div');
+    count.className = 'article-word-count';
+    count.textContent = '字數計算中… / Calculating word count…';
+    article.append(header, preview, count);
+
+    const cardPreview = {
+        post,
+        source: null,
+        excerpt,
+        count,
+        article,
+        controller: new AbortController()
+    };
+    articleCards.set(post.file, article);
+    cardPreviews.set(post.file, cardPreview);
+    loadCardPreview(cardPreview);
+    return article;
+}
+
+function syncArticleCards() {
+    const visiblePosts = articlePosts.filter(post => secretMode || !post.secret);
+    const visibleFiles = new Set(visiblePosts.map(post => post.file));
+    for (const [file, preview] of cardPreviews) {
+        if (visibleFiles.has(file)) continue;
+        preview.controller.abort();
+        preview.source = null;
+        cardPreviews.delete(file);
+        articleCards.delete(file);
+    }
+
+    list.replaceChildren(...visiblePosts.map(post =>
+        articleCards.get(post.file) || createArticleCard(post)
+    ));
+    for (const preview of cardPreviews.values()) {
+        if (preview.source !== null) renderCardPreview(preview);
+    }
+}
 
 async function renderArticleCards() {
     try {
@@ -668,7 +752,7 @@ async function renderArticleCards() {
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
-        const posts = (await response.json()).map(post => {
+        articlePosts = (await response.json()).map(post => {
             const tags = articleTags(post.file);
             return {
                 ...post,
@@ -679,59 +763,18 @@ async function renderArticleCards() {
                     .replace(/^\d{4}-\d{2}-\d{2}[-_\s]+/, '')
             };
         });
-        posts.sort((a, b) => b.priority - a.priority);
-
-        list.replaceChildren(...posts.map(post => {
-            const article = document.createElement('article');
-            article.className = 'card-blogs';
-            if (post.secret) {
-                article.dataset.secretOnly = 'true';
-                article.hidden = !secretMode;
-            }
-
-            const header = document.createElement('div');
-            header.className = 'card-header';
-            const title = document.createElement('h2');
-            const link = document.createElement('a');
-            link.href = articleUrl(post.file);
-            link.textContent = post.title;
-            link.addEventListener('click', event => {
-                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                openArticle(post, link);
-            });
-            title.appendChild(link);
-            const date = document.createElement('div');
-            date.className = 'card-types';
-            date.textContent = post.date;
-            header.append(title, date);
-
-            const excerpt = document.createElement('div');
-            excerpt.className = 'article-excerpt';
-            excerpt.textContent = '文章預覽載入中…';
-            const preview = document.createElement('div');
-            preview.className = 'excerpt-preview';
-            preview.appendChild(excerpt);
-            const count = document.createElement('div');
-            count.className = 'article-word-count';
-            count.textContent = '字數計算中…';
-            article.append(header, preview, count);
-            loadCardPreview(post, excerpt, count, article);
-            return article;
-        }));
+        articlePosts.sort((a, b) => b.priority - a.priority);
+        syncArticleCards();
         const requestedFile = new URLSearchParams(location.search).get('article');
         if (requestedFile) {
-            const index = posts.findIndex(post => post.file === requestedFile && !post.secret);
-            if (index !== -1) {
-                const link = list.querySelectorAll('.card-header h2 a')[index];
-                openArticle(posts[index], link);
-            }
+            const post = articlePosts.find(item => item.file === requestedFile && !item.secret);
+            if (post) openArticle(post, articleCards.get(post.file)?.querySelector('.card-header h2 a'));
         }
     } catch (err) {
         console.error('載入文章列表失敗:', err);
         list.textContent = location.protocol === 'file:'
             ? '請使用本地 HTTP 伺服器開啟網站，無法直接從檔案載入文章列表。'
-            : '文章列表載入失敗，請稍後再試。';
+            : '文章列表載入失敗，請稍後再試。 / Failed to load article list. Please try again later.';
     }
 }
 

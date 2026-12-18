@@ -6,14 +6,14 @@
         <title>千穹日記 - ちそらにっき</title>
         <link rel="alternate" type="application/rss+xml" title="千穹日記 RSS" href="rss.xml">
         <link rel="icon" type="image/png" href="items/icons/icon-web.png">
-        <link rel="stylesheet" href="style.css?v=20261214-2">
+        <link rel="stylesheet" href="style.css?v=20261219-1">
     </head>
 
     <body class="github-body">
         <!-- 橫幅 -->
         <header class="top-banner"> 
             <div class="banner-slide">
-                <p role="status">橫幅載入中…</p>
+                <p role="status">橫幅載入中… / Loading banners…</p>
             </div>
             <div class="banner-progress" id="banner-progress" aria-hidden="true"></div>
         </header>
@@ -52,7 +52,7 @@
                 <div class="time-card">
                     <div class="time-label">東京時間・UTC+9</div>
                     <div class="tokyo-time" id="tokyo-time">--:--:--</div>
-                    <div class="countdown" id="countdown">載入中…</div>
+                    <div class="countdown" id="countdown">倒數載入中… / Loading countdown…</div>
                 </div>
                 <nav class="article-toc" id="article-toc" aria-label="文章目錄" hidden>
                     <h2>文章目錄</h2>
@@ -81,6 +81,15 @@
             <p>Powered by <a href="https://github.com/SmallWhite9487/Small-Blog">Github</a> & Cloudflare Pages · <a href="rss.xml">RSS</a></p>
         </footer>
 
+        <button type="button" class="back-to-top" id="back-to-top"
+                aria-label="回到頂部 / Back to top" title="回到頂部 / Back to top">↑</button>
+        <dialog id="hid-notice" class="hid-notice" aria-labelledby="hid-notice-title">
+            <h2 id="hid-notice-title">尚未觸發 / Not triggered yet</h2>
+            <form method="dialog">
+                <button type="submit">關閉 / Close</button>
+            </form>
+        </dialog>
+
         <dialog id="poster-preview" class="poster-preview" aria-label="海報預覽">
             <img id="poster-preview-image" alt="">
             <form method="dialog">
@@ -107,11 +116,12 @@
 
         <!-- 腳本 -->
         <script src="timer-profile.js?v=20261130-2"></script>
-        <script src="banner.js?v=20261123-1"></script>
+        <script src="banner.js?v=20261219-1"></script>
         <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
         <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
         <script src="markdown-extensions.js?v=20261214-2"></script>
-        <script src="blog.js?v=20261216-1"></script>
+        <script src="blog.js?v=20261219-2"></script>
+        <script src="navigation.js?v=20261219-1"></script>
     </body>
 </html>
 
@@ -166,3 +176,4 @@ Poster-8: 『ソードアート・オンライン』& https://img.animatetimes.c
 <!-- 雖然我不知道你為什麼會看到這裡，但是謝謝你的關注，陌生人！祝你有美好的一天！-->
 <!-- 我也會朝著自己的目標努力，期待未來的某一天，能夠實現自己的夢想。-->
 <!-- 你也要加油哦！陌生人！-->
+<!-- 對了，聽說這裡好像有個小入口呢，說不定作者在網站有個秘密空間呢！-->

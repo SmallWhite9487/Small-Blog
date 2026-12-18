@@ -177,7 +177,7 @@ async function rotateBanner() {
     bannerProgress.hidden = true;
     if (!currentBanner) {
         console.error("沒有可用的橫幅圖片。");
-        currentSlide.textContent = "橫幅圖片載入失敗。";
+        currentSlide.textContent = "橫幅圖片載入失敗。 / Failed to load banner image.";
     }
     isSwitchingBanner = false;
 }
@@ -210,7 +210,7 @@ function updateBannerDate() {
     currentSlide.classList.remove("entering", "leaving");
     const loading = document.createElement("p");
     loading.setAttribute("role", "status");
-    loading.textContent = "橫幅載入中…";
+    loading.textContent = "橫幅載入中… / Loading banners…";
     currentSlide.replaceChildren(loading);
     nextBanner = prepareBanner();
     followingBanner = activeBanners.length > 1 ? prepareBanner() : null;

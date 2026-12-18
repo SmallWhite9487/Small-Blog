@@ -1034,6 +1034,56 @@ footer { /* 頁腳 */
         width: calc(100% - 32px);
     }
 }
+.back-to-top { /* 右下角回到頂部按鈕 */
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid #6e7681;
+    border-radius: 50%;
+    background: #21262d;
+    color: #e6edf3;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    font: 24px/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+.back-to-top:hover, .back-to-top:focus-visible { /* 回到頂部按鈕懸停與鍵盤焦點 */
+    border-color: #87ceeb;
+    background: #30363d;
+    outline: 2px solid #58a6ff;
+    outline-offset: 2px;
+}
+.hid-notice { /* 特殊 RSS 入口提示視窗 */
+    box-sizing: border-box;
+    width: min(380px, calc(100vw - 32px));
+    border: 1px solid #6e7681;
+    border-radius: 12px;
+    background: #161b22;
+    color: #e6edf3;
+    text-align: center;
+}
+.hid-notice::backdrop { /* 特殊入口提示視窗背景遮罩 */
+    background: rgba(0, 0, 0, 0.7);
+}
+.hid-notice button { /* 特殊入口提示視窗關閉按鈕 */
+    padding: 8px 14px;
+    border: 1px solid #6e7681;
+    border-radius: 6px;
+    background: #21262d;
+    color: #e6edf3;
+    font: inherit;
+    cursor: pointer;
+}
+.hid-notice button:hover, .hid-notice button:focus-visible { /* 關閉按鈕懸停與鍵盤焦點 */
+    border-color: #87ceeb;
+    background: #30363d;
+}
 .footer-divider { /* 頁腳分割線 */
     width: 50%;
     height: 4px;

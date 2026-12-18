@@ -87,7 +87,7 @@ def write_rss(root, posts, new_item_revisions=None):
                 or not isinstance(record.get("updates"), list)):
             raise ValueError("RSS 文章狀態格式無效。")
         hidden = post["secret"]
-        url = SITE_URL if hidden else SITE_URL + "?" + urlencode({"article": post["file"]})
+        url = SITE_URL + "?article=HID" if hidden else SITE_URL + "?" + urlencode({"article": post["file"]})
         title = "已隱藏 / Hidden" if hidden else post["title"]
         if "guid" not in record:
             if record["updates"]:
@@ -118,8 +118,12 @@ def write_rss(root, posts, new_item_revisions=None):
         if record["updates"]:
             update = record["updates"][0]
             published = datetime.fromisoformat(update["date"].replace("Z", "+00:00")).astimezone(JAPAN_TIME)
-            if not hidden:
+            if hidden:
+                description = f'{title} - {post["title"]} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
+            else:
                 description = f'{title} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
+        elif hidden:
+            description = f'{title} - {post["title"]} (最後編輯時間未記錄 / Last edit not recorded)'
         items.append((published, title, description, url, guid, not hidden and guid == url))
 
     if pending:

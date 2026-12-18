@@ -75,7 +75,7 @@ for (const post of posts) {
   const file = encodeURIComponent(post.file)
     .replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
     .replace(/%20/g, '+');
-  const link = post.secret ? siteUrl : `${siteUrl}?article=${file}`;
+  const link = post.secret ? `${siteUrl}?article=HID` : `${siteUrl}?article=${file}`;
   const title = post.secret ? '已隱藏 / Hidden' : post.title;
   if (!Object.prototype.hasOwnProperty.call(record, 'guid')) {
     if (record.updates.length) {
@@ -109,11 +109,13 @@ for (const post of posts) {
     const updated = new Date(update.date);
     if (Number.isNaN(updated.getTime())) throw new Error('RSS 更新日期無效。');
     date = updated;
-    if (!post.secret) {
-      const japanTime = new Date(updated.getTime() + 9 * 3600000);
-      const formatted = japanTime.toISOString().slice(0, 16).replace('T', ' ').replace(/-/g, '/');
-      description = `${title} UTC+9 ${formatted} Updated`;
-    }
+    const japanTime = new Date(updated.getTime() + 9 * 3600000);
+    const formatted = japanTime.toISOString().slice(0, 16).replace('T', ' ').replace(/-/g, '/');
+    description = post.secret
+      ? `${title} - ${post.title} UTC+9 ${formatted} Updated`
+      : `${title} UTC+9 ${formatted} Updated`;
+  } else if (post.secret) {
+    description = `${title} - ${post.title} (最後編輯時間未記錄 / Last edit not recorded)`;
   }
   items.push({ date, title, description, link, guid, permalink: !post.secret && guid === link });
 }
