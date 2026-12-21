@@ -4,7 +4,7 @@ const BANNERS = [
     { banner: "items/Top-banners/Banner-3.png", text: "行動とは意思だ。<br>意思とはその人の在り方だ。", title: "「ハミダシクリエイティブ」", direction: "l" },
     { banner: "items/Top-banners/Banner-4.png", text: "一緒に生まれたんだし、<br>どっちが先にこはないよね", title: "「ヨスガノソラ」", direction: "l" },
     { banner: "items/Top-banners/Banner-5.jpg", text: "本当に本気で何かを成し遂げるとき、<br>人はいつだって孤独です。", title: "「魔女の旅々」", direction: "l" },
-    { banner: "items/Top-banners/Banner-6.png", text: "一期一會", title: "「茶湯一会集」", direction: "l" },
+    { banner: "items/Top-banners/Banner-6.png", text: "一期一会", title: "「茶湯一会集」", direction: "l" },
     { banner: "items/Top-banners/Banner-7.png", text: "でも音理の心は、<br>永遠にお兄ちゃんだけのもの", title: "「星空鉄道とシロの旅」", direction: "l" },
     { banner: "items/Top-banners/Banner-8.png", text: "死神と、<br>お茶でもいかが？", title: "「喫茶ステラと死神の蝶」", direction: "l" },
     { banner: "items/Top-banners/Banner-9.png", text: "雨は嫌いだ。この世界は、ずっと雨だ", title: "「BLEACH」", direction: "r" },
