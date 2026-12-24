@@ -178,7 +178,64 @@ function disableExcerptTabStops(root) {
     });
 }
 
+const gitHubStarCache = new Map();
+const initializedGitHubStars = new WeakSet();
+
+function getGitHubStars(address) {
+    const repository = githubRepositoryPath(address);
+    const key = repository.toLowerCase();
+    const cached = gitHubStarCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.promise;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const promise = (async () => {
+        try {
+            const response = await fetch(`https://api.github.com/repos/${repository}`, {
+                headers: { Accept: 'application/vnd.github+json' },
+                credentials: 'omit', redirect: 'error', signal: controller.signal
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (!Number.isSafeInteger(data?.stargazers_count) || data.stargazers_count < 0) {
+                throw new Error('GitHub 未回傳有效的星數。');
+            }
+            return data.stargazers_count;
+        } finally {
+            clearTimeout(timer);
+        }
+    })();
+    const entry = { promise, expiresAt: Infinity };
+    gitHubStarCache.set(key, entry);
+    promise.then(
+        () => { entry.expiresAt = Date.now() + 5 * 60 * 1000; },
+        () => { if (gitHubStarCache.get(key) === entry) gitHubStarCache.delete(key); }
+    );
+    return promise;
+}
+
+function initializeGitHubStars(root, updateIndicator) {
+    root.querySelectorAll('.c-gh-stars[data-gh-repo]').forEach(indicator => {
+        if (initializedGitHubStars.has(indicator)) return;
+        initializedGitHubStars.add(indicator);
+        (async () => {
+            try {
+                const stars = await getGitHubStars(indicator.dataset.ghRepo);
+                if (indicator.isConnected) updateIndicator(indicator, () => {
+                    indicator.textContent = `⭐ ${stars}`;
+                });
+            } catch (error) {
+                console.warn('GitHub 星數載入失敗:', error);
+                if (indicator.isConnected) updateIndicator(indicator, () => {
+                    indicator.textContent = '⭐ 無法取得';
+                });
+            }
+        })();
+    });
+}
+
 function initializeStateIndicators(root, updateIndicator = (indicator, update) => update(), post) {
+    initializeGitHubStars(root, updateIndicator);
     root.querySelectorAll('.c-state[data-state-url]').forEach(indicator => {
         if (indicator.dataset.stateStarted) return;
         if (post) indicator.dataset.stateArticle = post.file;

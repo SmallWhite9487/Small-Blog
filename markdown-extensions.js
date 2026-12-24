@@ -216,7 +216,23 @@ function parseMiniViewSeries(source) {
 function parseNestedCommand(source, depth) {
     return parseCommandArguments(source, 'mini_view_card', 4, depth)
         || parseCommandArguments(source, 'state', 4, depth)
+        || parseCommandArguments(source, 'GHstars', 1, depth)
         || parseCommand(source, COMMAND_NAMES, depth);
+}
+
+function githubRepositoryPath(address) {
+    let url;
+    try {
+        url = new URL(address);
+    } catch {
+        throw new Error('請輸入完整的 GitHub 倉庫網址。');
+    }
+    const path = /^\/([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\/([a-z0-9_.-]+)\/?$/i.exec(url.pathname);
+    if (url.protocol !== 'https:' || !['github.com', 'www.github.com'].includes(url.hostname) ||
+        url.username || url.password || url.port || !path) {
+        throw new Error('請輸入有效的 GitHub 倉庫網址。');
+    }
+    return `${path[1]}/${path[2]}`;
 }
 
 function parseTextDivider(source) {
@@ -266,8 +282,8 @@ function renderSecretText(text, allowLinks = true) {
         let result = '';
         let index = 0;
         const pattern = allowLinks
-            ? /c_(?:pronouns|ruby|time_counter|time|link|url|secret|hide|mini_view_card|state)\(|\[--/g
-            : /c_(?:pronouns|ruby|time_counter|time|secret|hide|state)\(|\[--/g;
+            ? /c_(?:pronouns|ruby|time_counter|time|link|url|secret|hide|mini_view_card|state|GHstars)\(|\[--/g
+            : /c_(?:pronouns|ruby|time_counter|time|secret|hide|state|GHstars)\(|\[--/g;
         let match;
         while ((match = pattern.exec(text))) {
             const remaining = text.slice(match.index);
@@ -436,6 +452,20 @@ if (window.marked) {
                     `title="${escapeHtmlAttribute(url)}" tabindex="0" role="status">` +
                     '<span class="c-state-dot" aria-hidden="true">⬤⠀</span>' +
                     '<span class="c-state-text">檢查中…</span></span>';
+            }
+        }, {
+            // c_GHstars("GitHub 倉庫網址") 顯示公開倉庫的星數。
+            name: 'githubStars',
+            level: 'inline',
+            start(source) {
+                return source.indexOf('c_GHstars(');
+            },
+            tokenizer(source) {
+                const command = parseCommandArguments(source, 'GHstars', 1);
+                if (command) return { type: 'githubStars', ...command };
+            },
+            renderer(token) {
+                return `<span class="c-gh-stars" data-gh-repo="${escapeHtmlAttribute(token.args[0])}" role="status">⭐ 載入中…</span>`;
             }
         }, {
             name: 'customLink',

@@ -31,6 +31,7 @@
             <button type="button" data-action="hide">隱藏文字</button>
             <button type="button" data-action="time">日期計數</button>
             <button type="button" data-action="state">網站狀態</button>
+            <button type="button" data-action="GHstars">GitHub 星數</button>
             <button type="button" data-action="card">評分卡</button>
             <button type="button" data-action="sort">排序區塊</button>
             <button type="button" data-action="series">系列</button>
@@ -77,7 +78,7 @@
         h1: 'H₁', h2: 'H₂', h3: 'H₃', bold: '𝐁', italic: '𝑰',
         strike: 'S̶', code: '‹›', quote: '❝', list: '☷', link: '↗',
         image: '▧', images: '▨', ruby: 'あ', url: '↗̲', hide: '◉', time: '◷',
-        state: '●', card: '★', sort: '⇅', series: '▤', placeholder: '□', divider: '─'
+        state: '●', GHstars: '☆', card: '★', sort: '⇅', series: '▤', placeholder: '□', divider: '─'
     };
     toolbar.querySelectorAll('button[data-action]').forEach(button => {
         const label = button.textContent;
@@ -387,11 +388,12 @@
         time: ['日期（YYYY-MM-DD）', '單位（y、m、d）'],
         time_counter: ['日期（YYYY-MM-DD）', '單位（y、m、d）'],
         mini_view_card: ['作品標題', '評分（1.0–5.0）', '評論', '海報網址'],
-        state: ['健康檢查網址', '在線文字', '離線文字', '文字位置（r 或 l）']
+        state: ['健康檢查網址', '在線文字', '離線文字', '文字位置（r 或 l）'],
+        GHstars: ['GitHub 倉庫網址']
     };
 
     function commandInfo(raw) {
-        const match = /^c_([a-z_]+)\(/.exec(raw);
+        const match = /^c_([a-zA-Z0-9_]+)\(/.exec(raw);
         if (match?.[1] === 'images') {
             const parsed = parseImages(raw);
             return parsed && parsed.raw === raw ? { name: 'images', args: parsed.args } : null;
@@ -461,6 +463,7 @@
         editFields(`編輯 c_${info.name}`, commandLabels[info.name], info.args, values => {
             if (values.every((value, index) => value === info.args[index])) return;
             if (info.name === 'time' || info.name === 'time_counter') timeCounter(values[0], values[1]);
+            if (info.name === 'GHstars') githubRepositoryPath(values[0]);
             if (info.name === 'state' && !['r', 'l'].includes(values[3])) {
                 throw new Error('文字位置必須是 r 或 l。');
             }
@@ -1459,6 +1462,7 @@
             hide: { name: 'hide', values: [nested, ''] },
             time: { name: 'time', values: ['', 'd'] },
             state: { name: 'state', values: ['', nested, '', 'r'] },
+            GHstars: { name: 'GHstars', values: [''] },
             card: { name: 'mini_view_card', values: [nested, '5.0', '', ''] },
             sort: { name: 'mini_view_card', values: [nested, '5.0', '', ''] },
             series: { name: 'mini_view_card', values: ['', nested, '5.0', '', ''] }
@@ -1472,6 +1476,7 @@
             const args = action === 'series' ? values.slice(1) : values;
             if (action === 'series' && !values[0].trim()) throw new Error('系列名稱不能為空。');
             if (definition.name === 'time') timeCounter(args[0], args[1]);
+            if (definition.name === 'GHstars') githubRepositoryPath(args[0]);
             if (definition.name === 'state' && !['r', 'l'].includes(args[3])) {
                 throw new Error('文字位置必須是 r 或 l。');
             }
