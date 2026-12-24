@@ -2,6 +2,7 @@ import json
 import os
 import re
 from rss_generator import list_rss_articles, write_rss
+from article_head import apply_article_head, parse_article_head
 
 class ArticleManager:
     def __init__(self):
@@ -35,7 +36,7 @@ class ArticleManager:
     
     def process_json_files(self, filedata):
         filepath, title, date, pinned, priority, secret = filedata
-        return {
+        post = {
             "file": filepath,
             "title": title,
             "date": date,
@@ -43,6 +44,11 @@ class ArticleManager:
             "priority": priority,
             "secret": secret
         }
+        if filepath.lower().endswith((".md", ".html")):
+            with open(os.path.join(self.path, filepath), encoding="utf-8") as article:
+                metadata, _, _ = parse_article_head(article.read())
+            return apply_article_head(post, metadata)
+        return post
     
     def write_json_file(self, filedata):
         data = self.process_json_files(filedata)

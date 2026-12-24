@@ -373,6 +373,17 @@
     gap: 16px;
     margin-bottom: 12px;
 }
+.card-title-group { /* 標題與分類同行容器 */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    min-width: 0;
+}
+.card-title-group h2 { /* 避免長標題超出卡片 */
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
 .card-types { /* 部落格時間 */
     font-size: 14px;
     color: #6e7681;
@@ -426,10 +437,29 @@
     -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
     mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
 }
-.article-word-count { /* 文章字數 */
+.article-details { /* 字數、標籤與語言資訊列 */
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
     margin-top: 12px;
     color: #6e7681;
     font-size: 14px;
+}
+.article-type { /* 文章分類 */
+    color: #6e7681;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.article-word-count { /* 文章字數 */
+    flex-shrink: 0;
+}
+.article-tags { /* 文章標籤 */
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.article-language { /* 靠右顯示的文章語言 */
+    margin-left: auto;
+    flex-shrink: 0;
 }
 .article-reader { /* 文章閱讀器容器 */
     background-color: #161b22;

@@ -2,28 +2,28 @@
   "version": 1,
   "articles": {
     "faee3b88540369de44b172ebf67492587f9d13882326ed1482cca885db3d1380": {
-      "hash": "1f950ad2e9ddde150d4605024d7a8c2ca18b8240dce6500ab48f573db2b77b3a",
+      "hash": "8b128fb069bc56d0c444ede177f844a42fe73edc848ede575c6b8087002b41a3",
       "updates": [
         {
-          "date": "2026-12-24T08:44:48.836058Z"
+          "date": "2026-12-24T11:09:11.642646Z"
         }
       ],
       "guid": "urn:uuid:858c7154-9d82-4633-9ef3-12b815207b00"
     },
     "b20fb9f82a4b59760641114e080158ba62243a0f71a45000bbe5068b66900d7d": {
-      "hash": "49d6860e0f14f5806f3a3430403a3670ab5a2a7c3ee91a3dc7de2630275dce34",
+      "hash": "fb43766d5ba972ef14b82e0af7b1afcca6adb5ea4c342cdb8f31068edc68476f",
       "updates": [
         {
-          "date": "2026-12-24T08:44:48.836058Z"
+          "date": "2026-12-24T11:09:11.642646Z"
         }
       ],
       "guid": "https://blog.smallweb.work/?article=articles%2F2026-11-19-%E3%82%A2%E3%83%8B%E3%83%A1%E3%83%BB%E5%8B%95%E7%94%BB%E3%81%AE%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88.md"
     },
     "1ab306f0e0d9fb90f47378b1fc9036504d62dae8fbd100d8220a29b94f0c78f1": {
-      "hash": "367062e7566ad8a5f234658554ca274f3fa5817113340ee7379a4914609858ec",
+      "hash": "b152b2f9d432d2c08d0828419cff984aea4d43a078ea288b58e419c7453829e4",
       "updates": [
         {
-          "date": "2026-12-24T08:44:48.836058Z"
+          "date": "2026-12-24T11:09:11.642646Z"
         }
       ],
       "guid": "https://blog.smallweb.work/?article=articles%2F%5BT1%5D2026-11-15-%E8%87%AA%E5%B7%B1%E7%B4%B9%E4%BB%8B.md"
@@ -33,10 +33,10 @@
       "updates": []
     },
     "60a6cb2be402044cdce7b9583545c822d72f0d973e26fd2761f7f19954674e5d": {
-      "hash": "39037f21010ff596427b9cc998eb20d0d89fade2ca910fbd6f2a01166846e6b6",
+      "hash": "8138bf3ab7b79aef23ad0cce27fbbf0d0fed8d364f6d5d756373e77af664ef1a",
       "updates": [
         {
-          "date": "2026-12-16T14:56:32.016265Z"
+          "date": "2026-12-24T11:09:11.642646Z"
         }
       ],
       "guid": "urn:uuid:1c4e26b5-8239-4b59-b8e4-8367a15164fc"

@@ -124,6 +124,11 @@ def write_rss(root, posts, new_item_revisions=None):
                 description = f'{title} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
         elif hidden:
             description = f'{title} - {post["title"]} (最後編輯時間未記錄 / Last edit not recorded)'
+        if "metadata" in post:
+            metadata = post["metadata"]
+            parts = [metadata.get("TYPE"), "・".join(metadata.get("TAGS", [])), metadata.get("LANG")]
+            if any(parts):
+                description = "｜".join(part for part in parts if part)
         items.append((published, title, description, url, guid, not hidden and guid == url))
 
     if pending:

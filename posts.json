@@ -5,7 +5,17 @@
         "date": "2026-11-19",
         "pinned": false,
         "priority": 0,
-        "secret": true
+        "secret": true,
+        "metadata": {
+            "TITLE": "\u73fe\u5b9f",
+            "DATE": "2026-11-19",
+            "TYPE": "\u96a8\u7b46",
+            "TAGS": [
+                "\u500b\u4eba",
+                "\u751f\u6d3b"
+            ],
+            "LANG": "ZH-TW"
+        }
     },
     {
         "file": "articles/2026-11-19-\u30a2\u30cb\u30e1\u30fb\u52d5\u753b\u306e\u30b3\u30e1\u30f3\u30c8.md",
@@ -13,7 +23,17 @@
         "date": "2026-11-19",
         "pinned": false,
         "priority": 0,
-        "secret": false
+        "secret": false,
+        "metadata": {
+            "TITLE": "\u30a2\u30cb\u30e1\u30fb\u52d5\u753b\u306e\u30b3\u30e1\u30f3\u30c8",
+            "DATE": "2026-11-19",
+            "TYPE": "\u611f\u60f3",
+            "TAGS": [
+                "\u30a2\u30cb\u30e1",
+                "\u30ec\u30d3\u30e5\u30fc"
+            ],
+            "LANG": "JA-JP"
+        }
     },
     {
         "file": "articles/[T1]2026-11-15-\u81ea\u5df1\u7d39\u4ecb.md",
@@ -21,7 +41,17 @@
         "date": "2026-11-15",
         "pinned": true,
         "priority": 3,
-        "secret": false
+        "secret": false,
+        "metadata": {
+            "TITLE": "\u81ea\u5df1\u7d39\u4ecb",
+            "DATE": "2026-11-15",
+            "TYPE": "\u81ea\u5df1\u7d39\u4ecb",
+            "TAGS": [
+                "\u30d7\u30ed\u30d5\u30a3\u30fc\u30eb",
+                "\u7559\u5b66"
+            ],
+            "LANG": "JA-JP"
+        }
     },
     {
         "file": "articles/2026-12-13-\u4f5c\u54c1\u96c6.md",
@@ -29,6 +59,16 @@
         "date": "2026-12-13",
         "pinned": false,
         "priority": 0,
-        "secret": false
+        "secret": false,
+        "metadata": {
+            "TITLE": "\u4f5c\u54c1\u96c6",
+            "DATE": "2026-12-13",
+            "TYPE": "\u4f5c\u54c1\u7d39\u4ecb",
+            "TAGS": [
+                "\u30d7\u30ed\u30b0\u30e9\u30df\u30f3\u30b0",
+                "\u500b\u4eba\u958b\u767a"
+            ],
+            "LANG": "JA-JP"
+        }
     }
 ]

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_from_directory
 from werkzeug.serving import make_server
+from article_head import apply_article_head, parse_article_head
 from rss_generator import write_rss
 
 ROOT = Path(__file__).resolve().parent
@@ -130,6 +131,7 @@ def save_article():
         return jsonify(error="請提供文章內容。"), 400
     try:
         path = article_path(payload.get("name"))
+        metadata, _, _ = parse_article_head(payload["source"])
         source = payload["source"].encode("utf-8")
         expected = payload.get("revision")
         with LOCK:
@@ -144,7 +146,7 @@ def save_article():
                     handle.flush()
                     os.fsync(handle.fileno())
                 try:
-                    posts.insert(0, post_entry(path.name))
+                    posts.insert(0, apply_article_head(post_entry(path.name), metadata))
                     atomic_write(POSTS, (json.dumps(posts, ensure_ascii=False, indent=4) + "\n").encode("utf-8"))
                 except (OSError, ValueError):
                     if path.exists() and revision(path.read_bytes()) == revision(source):
@@ -153,9 +155,36 @@ def save_article():
             else:
                 if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
                     return jsonify(error="文章版本無效。"), 400
-                if revision(path.read_bytes()) != expected:
+                previous = path.read_bytes()
+                if revision(previous) != expected:
                     return jsonify(error="文章已在外部修改，未覆蓋。請複製內容後重新載入。"), 409
+                previous_metadata, _, _ = parse_article_head(previous.decode("utf-8"))
+                updated_posts = None
+                if metadata is not None or previous_metadata is not None:
+                    posts = json.loads(POSTS.read_text(encoding="utf-8"))
+                    if not isinstance(posts, list):
+                        raise ValueError("posts.json 格式錯誤。")
+                    matches = [index for index, post in enumerate(posts)
+                               if isinstance(post, dict) and post.get("file") == f"articles/{path.name}"]
+                    if len(matches) > 1:
+                        raise ValueError("文章列表中有重複檔案，未儲存。")
+                    fallback = post_entry(path.name)
+                    if matches:
+                        post = dict(posts[matches[0]])
+                        post.pop("metadata", None)
+                        post.update(title=fallback["title"], date=fallback["date"])
+                        post["secret"] = post.get("secret") is True or fallback["secret"]
+                        posts[matches[0]] = apply_article_head(post, metadata)
+                    else:
+                        posts.insert(0, apply_article_head(fallback, metadata))
+                    updated_posts = (json.dumps(posts, ensure_ascii=False, indent=4) + "\n").encode("utf-8")
                 atomic_write(path, source)
+                if updated_posts is not None:
+                    try:
+                        atomic_write(POSTS, updated_posts)
+                    except OSError:
+                        atomic_write(path, previous)
+                        raise
             warning = None
             try:
                 posts = json.loads(POSTS.read_text(encoding="utf-8"))
@@ -178,7 +207,7 @@ def save_article():
 @app.get("/<path:filename>")
 def static_file(filename):
     path = (ROOT / filename).resolve()
-    allowed = (filename in {"editor.js", "style.css", "banner.js", "blog.js",
+    allowed = (filename in {"editor.js", "article-head.js", "style.css", "banner.js", "blog.js",
                             "timer-profile.js", "markdown-extensions.js", "posts.json", "rss.xml"} or
                filename.startswith(("articles/", "items/")))
     if not allowed or not path.is_relative_to(ROOT) or not path.is_file():

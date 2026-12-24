@@ -168,7 +168,8 @@ function articleHtml(post, source) {
         (!window.marked || !window.markdownExtensionsReady))) {
         throw new Error('文章解析工具載入失敗');
     }
-    const html = post.file.toLowerCase().endsWith('.html') ? source : marked.parse(source);
+    const body = articleHead.parseArticleHead(source).body;
+    const html = post.file.toLowerCase().endsWith('.html') ? body : marked.parse(body);
     return DOMPurify.sanitize(html);
 }
 
@@ -305,7 +306,7 @@ function articleText(html) {
 }
 
 function markdownPreview(source) {
-    const tokens = marked.lexer(source);
+    const tokens = marked.lexer(articleHead.parseArticleHead(source).body);
     let excerpt = '';
     let lineCount = 0;
     let truncated = false;
@@ -669,7 +670,8 @@ function renderMarkdownArticle(source) {
     if (!window.DOMPurify || !window.marked || !window.markdownExtensionsReady) {
         throw new Error('文章解析工具載入失敗');
     }
-    const tokens = marked.lexer(source.replace(/\r\n?|\n/g, '\n'));
+    const body = articleHead.parseArticleHead(source).body;
+    const tokens = marked.lexer(body.replace(/\r\n?|\n/g, '\n'));
     for (const token of tokens) {
         if (token.type === 'heading' && token.depth <= 3 &&
             /^ {0,3}#{1,3}(?:[ \t]|$)/.test(token.raw)) {
@@ -868,7 +870,7 @@ function renderOpenArticle() {
         return;
     }
     try {
-        if (!source.trim()) {
+        if (!articleHead.parseArticleHead(source).body.trim()) {
             content.textContent = '這篇文章目前沒有內容。';
             return;
         }
@@ -961,10 +963,19 @@ function createArticleCard(post) {
         openArticle(post, link);
     });
     title.appendChild(link);
+    const titleGroup = document.createElement('div');
+    titleGroup.className = 'card-title-group';
+    titleGroup.appendChild(title);
+    if (post.metadata?.TYPE) {
+        const type = document.createElement('span');
+        type.className = 'article-type';
+        type.textContent = post.metadata.TYPE;
+        titleGroup.appendChild(type);
+    }
     const date = document.createElement('div');
     date.className = 'card-types';
     date.textContent = post.date;
-    header.append(title, date);
+    header.append(titleGroup, date);
 
     const excerpt = document.createElement('div');
     excerpt.className = 'article-excerpt';
@@ -972,10 +983,25 @@ function createArticleCard(post) {
     const preview = document.createElement('div');
     preview.className = 'excerpt-preview';
     preview.appendChild(excerpt);
-    const count = document.createElement('div');
+    const details = document.createElement('div');
+    details.className = 'article-details';
+    const count = document.createElement('span');
     count.className = 'article-word-count';
     count.textContent = '字數計算中… / Calculating word count…';
-    article.append(header, preview, count);
+    details.appendChild(count);
+    if (post.metadata?.TAGS?.length) {
+        const tags = document.createElement('span');
+        tags.className = 'article-tags';
+        tags.textContent = post.metadata.TAGS.join('・');
+        details.appendChild(tags);
+    }
+    if (post.metadata?.LANG) {
+        const language = document.createElement('span');
+        language.className = 'article-language';
+        language.textContent = post.metadata.LANG;
+        details.appendChild(language);
+    }
+    article.append(header, preview, details);
 
     const cardPreview = {
         post,
@@ -1010,25 +1036,31 @@ function syncArticleCards() {
     }
 }
 
+async function refreshArticleCards() {
+    const response = await fetch('posts.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const posts = (await response.json()).map(post => {
+        const tags = articleTags(post.file);
+        return {
+            ...post,
+            priority: tags.priority || (post.pinned === true ? 3 : 0),
+            secret: tags.secret || post.secret === true,
+            title: post.metadata?.TITLE ?? tags.name
+                .replace(/\.(md|html)$/i, '')
+                .replace(/^\d{4}-\d{2}-\d{2}[-_\s]+/, '')
+        };
+    });
+    posts.sort((a, b) => b.priority - a.priority);
+    for (const preview of cardPreviews.values()) preview.controller.abort();
+    cardPreviews.clear();
+    articleCards.clear();
+    articlePosts = posts;
+    syncArticleCards();
+}
+
 async function renderArticleCards() {
     try {
-        const response = await fetch('posts.json');
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-        articlePosts = (await response.json()).map(post => {
-            const tags = articleTags(post.file);
-            return {
-                ...post,
-                priority: tags.priority || (post.pinned === true ? 3 : 0),
-                secret: tags.secret || post.secret === true,
-                title: tags.name
-                    .replace(/\.(md|html)$/i, '')
-                    .replace(/^\d{4}-\d{2}-\d{2}[-_\s]+/, '')
-            };
-        });
-        articlePosts.sort((a, b) => b.priority - a.priority);
-        syncArticleCards();
+        await refreshArticleCards();
         const requestedFile = new URLSearchParams(location.search).get('article');
         if (requestedFile) {
             const post = articlePosts.find(item => item.file === requestedFile && !item.secret);

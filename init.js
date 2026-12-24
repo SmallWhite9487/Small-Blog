@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { parseArticleHead, applyArticleHead } = require('./article-head');
 
 const postsDir = path.join(__dirname, 'articles');
 const files = fs.readdirSync(postsDir)
@@ -33,7 +34,7 @@ const posts = files.map(file => {
   const date = dateMatch ? dateMatch[1] : '';
 
   // ===== 初始化日期 =====
-  return {
+  const post = {
     file: `articles/${file}`,
     title,
     date,
@@ -41,6 +42,8 @@ const posts = files.map(file => {
     priority,
     secret
   };
+  const source = fs.readFileSync(path.join(postsDir, file), 'utf8');
+  return applyArticleHead(post, parseArticleHead(source).metadata);
 });
 
 fs.writeFileSync(path.join(__dirname, 'posts.json'), JSON.stringify(posts, null, 2), 'utf-8');
@@ -116,6 +119,10 @@ for (const post of posts) {
       : `${title} UTC+9 ${formatted} Updated`;
   } else if (post.secret) {
     description = `${title} - ${post.title} (最後編輯時間未記錄 / Last edit not recorded)`;
+  }
+  if (post.metadata) {
+    const parts = [post.metadata.TYPE, post.metadata.TAGS?.join('・'), post.metadata.LANG].filter(Boolean);
+    if (parts.length) description = parts.join('｜');
   }
   items.push({ date, title, description, link, guid, permalink: !post.secret && guid === link });
 }

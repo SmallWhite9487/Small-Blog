@@ -10,6 +10,7 @@
             <button type="button" id="editor-new">新增文章</button>
             <button type="button" id="editor-save">儲存</button>
             <button type="button" id="editor-view">僅預覽</button>
+            <button type="button" id="editor-head">文章資訊</button>
             <span id="editor-status" role="status" aria-live="polite"></span>
         </div>
         <label id="editor-name-row" hidden>檔名 <input id="editor-name" placeholder="2026-11-24-標題.md"></label>
@@ -369,6 +370,10 @@
                     throw new Error('文章結構無法安全保存。');
                 }
             }
+            const header = articleHead.parseArticleHead(source.value).header;
+            if (header && !/[\r\n]$/.test(header) && result.startsWith(header) && result.length > header.length) {
+                result = header + '\n' + result.slice(header.length);
+            }
             source.value = result;
             visualValid = true;
             changed(false);
@@ -450,6 +455,49 @@
         dialog.showModal();
         inputs[0]?.focus();
     }
+
+    $('#editor-head').addEventListener('click', () => {
+        if (busy || !visualValid || composing) {
+            setStatus('正文尚未安全同步，請完成輸入或撤銷最後的操作。', true);
+            return;
+        }
+        const parsed = articleHead.parseArticleHead(source.value);
+        const metadata = parsed.metadata || {};
+        const names = ['TITLE', 'DATE', 'TYPE', 'TAGS', 'LANG', 'SUMMARY', 'UPDATED'];
+        const labels = ['標題', '發布日期（YYYY-MM-DD）', '類型', '標籤（JSON 陣列）',
+            '語言代碼', '摘要', '更新日期（YYYY-MM-DD）'];
+        const values = names.map(name => name === 'TAGS'
+            ? JSON.stringify(metadata.TAGS ?? []) : metadata[name] ?? '');
+        editFields('文章資訊', labels, values, nextValues => {
+            if (nextValues.every((value, index) => value === values[index])) return;
+            const next = { ...metadata };
+            names.forEach((name, index) => {
+                if (name === 'TAGS') {
+                    let tags;
+                    try {
+                        tags = JSON.parse(nextValues[index] || '[]');
+                    } catch {
+                        throw new Error('標籤必須是 JSON 字串陣列。');
+                    }
+                    if (metadata.TAGS || !Array.isArray(tags) || tags.length) next.TAGS = tags;
+                    else delete next.TAGS;
+                } else if (nextValues[index] === '') {
+                    delete next[name];
+                } else {
+                    next[name] = nextValues[index];
+                }
+            });
+            if (!parsed.header && !Object.keys(next).length) return;
+            const nextSource = `[HEAD]${JSON.stringify(next)}\n${parsed.body}`;
+            articleHead.parseArticleHead(nextSource);
+            return () => {
+                const before = source.value;
+                source.value = nextSource;
+                recordManualHistory(before);
+                changed();
+            };
+        });
+    });
 
     function commandEditor(raw, update, remove) {
         const info = commandInfo(raw);
@@ -834,8 +882,15 @@
         content.contentEditable = 'true';
         content.spellcheck = false;
         content.setAttribute('aria-label', '文章正文編輯區');
-        const tokens = marked.lexer(source.value);
-        if (tokens.map(token => token.raw).join('') !== source.value) {
+        const parsed = articleHead.parseArticleHead(source.value);
+        if (parsed.header) {
+            const marker = document.createComment('');
+            rawComments.set(marker, parsed.header);
+            content.appendChild(marker);
+            addPart(parsed.header);
+        }
+        const tokens = marked.lexer(parsed.body);
+        if (tokens.map(token => token.raw).join('') !== parsed.body) {
             throw new Error('文章原文無法安全對應至編輯畫面');
         }
         if (!tokens.length) {
@@ -912,7 +967,7 @@
                 hadBlock = true;
             }
         }
-        if (tokens.length && (source.value.endsWith('\n\n') ||
+        if (tokens.length && (parsed.body.endsWith('\n\n') ||
             content.lastElementChild?.getAttribute('contenteditable') === 'false')) {
             const paragraph = document.createElement('p');
             paragraph.appendChild(document.createElement('br'));
@@ -1106,6 +1161,7 @@
             }
             try {
                 await refreshFiles(activeName);
+                await refreshArticleCards();
             } catch (error) {
                 setStatus(`文章已儲存，但列表更新失敗：${error.message}`, true);
                 return;
