@@ -25,6 +25,7 @@
             <button type="button" data-action="list">列表</button>
             <button type="button" data-action="link">連結</button>
             <button type="button" data-action="image">圖片</button>
+            <button type="button" data-action="images">照片堆疊</button>
             <button type="button" data-action="ruby">假名</button>
             <button type="button" data-action="url">自訂連結</button>
             <button type="button" data-action="hide">隱藏文字</button>
@@ -75,7 +76,7 @@
     const toolbarIcons = {
         h1: 'H₁', h2: 'H₂', h3: 'H₃', bold: '𝐁', italic: '𝑰',
         strike: 'S̶', code: '‹›', quote: '❝', list: '☷', link: '↗',
-        image: '▧', ruby: 'あ', url: '↗̲', hide: '◉', time: '◷',
+        image: '▧', images: '▨', ruby: 'あ', url: '↗̲', hide: '◉', time: '◷',
         state: '●', card: '★', sort: '⇅', series: '▤', placeholder: '□', divider: '─'
     };
     toolbar.querySelectorAll('button[data-action]').forEach(button => {
@@ -391,6 +392,10 @@
 
     function commandInfo(raw) {
         const match = /^c_([a-z_]+)\(/.exec(raw);
+        if (match?.[1] === 'images') {
+            const parsed = parseImages(raw);
+            return parsed && parsed.raw === raw ? { name: 'images', args: parsed.args } : null;
+        }
         if (!match || !commandLabels[match[1]]) return null;
         const parsed = parseCommandArguments(raw, match[1], commandLabels[match[1]].length);
         return parsed && parsed.raw === raw ? { name: match[1], args: parsed.args } : null;
@@ -407,7 +412,8 @@
         const inputs = labels.map((label, index) => {
             const wrapper = document.createElement('label');
             wrapper.textContent = label;
-            const input = document.createElement(label.includes('評論') || values[index].length > 120 ? 'textarea' : 'input');
+            const input = document.createElement(label.includes('評論') || label.includes('每行') ||
+                values[index].length > 120 ? 'textarea' : 'input');
             input.value = values[index];
             wrapper.appendChild(input);
             fields.appendChild(wrapper);
@@ -446,6 +452,12 @@
     function commandEditor(raw, update, remove) {
         const info = commandInfo(raw);
         if (!info) return;
+        if (info.name === 'images') {
+            editImages(info.args, entries => {
+                if (JSON.stringify(entries) !== JSON.stringify(info.args)) update(imagesCommand(entries));
+            }, remove);
+            return;
+        }
         editFields(`編輯 c_${info.name}`, commandLabels[info.name], info.args, values => {
             if (values.every((value, index) => value === info.args[index])) return;
             if (info.name === 'time' || info.name === 'time_counter') timeCounter(values[0], values[1]);
@@ -460,6 +472,95 @@
             if (!commandInfo(next)) throw new Error('指令內容無效，請檢查嵌套指令。');
             update(next);
         }, remove);
+    }
+
+    function imagesCommand(entries) {
+        if (!entries.length || entries.some(([path]) => !path.trim())) {
+            throw new Error('請至少新增一張照片，並填寫每張照片的路徑。');
+        }
+        return `c_images(${entries.map(entry => JSON.stringify(entry)).join(', ')})`;
+    }
+
+    function editImages(entries, onApply, onRemove) {
+        const dialog = $('.editor-dialog');
+        const form = dialog.querySelector('form');
+        const fields = dialog.querySelector('.editor-dialog-fields');
+        const error = dialog.querySelector('.editor-dialog-error');
+        dialog.querySelector('#editor-dialog-title').textContent = onRemove ? '編輯照片堆疊' : '新增照片堆疊';
+        error.textContent = '';
+        fields.replaceChildren();
+        const rows = document.createElement('div');
+        fields.appendChild(rows);
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.textContent = '＋ 新增照片';
+        fields.appendChild(add);
+
+        function addRow(path, comment) {
+            const row = document.createElement('fieldset');
+            row.className = 'editor-image-row';
+            const legend = document.createElement('legend');
+            row.appendChild(legend);
+            for (const [labelText, value, tag] of [['照片路徑', path, 'input'], ['留言', comment, 'textarea']]) {
+                const label = document.createElement('label');
+                label.textContent = labelText;
+                const input = document.createElement(tag);
+                input.value = value;
+                label.appendChild(input);
+                row.appendChild(label);
+            }
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '移除照片';
+            remove.addEventListener('click', () => {
+                row.remove();
+                updateLabels();
+            });
+            row.appendChild(remove);
+            rows.appendChild(row);
+            updateLabels();
+        }
+        function updateLabels() {
+            rows.querySelectorAll('fieldset').forEach((row, index) => {
+                row.querySelector('legend').textContent = `照片 ${index + 1}${index === 0 ? '（最上層）' : ''}`;
+            });
+        }
+        entries.forEach(([path, comment]) => addRow(path, comment));
+        add.onclick = () => {
+            addRow('', '');
+            rows.lastElementChild.querySelector('input').focus();
+        };
+        let remove = form.querySelector('.editor-dialog-remove');
+        if (remove) remove.remove();
+        if (onRemove) {
+            remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'editor-dialog-remove';
+            remove.textContent = '刪除堆疊';
+            remove.addEventListener('click', () => {
+                if (!window.confirm('確定刪除這個內容嗎？')) return;
+                dialog.close();
+                onRemove();
+            });
+            dialog.querySelector('.editor-dialog-actions').prepend(remove);
+        }
+        form.onsubmit = event => {
+            event.preventDefault();
+            try {
+                const values = Array.from(rows.querySelectorAll('fieldset'), row =>
+                    [row.querySelector('input').value, row.querySelector('textarea').value]);
+                imagesCommand(values);
+                const commit = onApply(values);
+                dialog.close();
+                if (typeof commit === 'function') commit();
+            } catch (problem) {
+                if (!dialog.open) dialog.showModal();
+                error.textContent = problem.message;
+            }
+        };
+        dialog.querySelector('.editor-dialog-cancel').onclick = () => dialog.close();
+        dialog.showModal();
+        rows.querySelector('input')?.focus();
     }
 
     function updatePart(part, raw) {
@@ -481,6 +582,15 @@
         part.element = span;
         span.innerHTML = DOMPurify.sanitize(marked.Parser.parseInline([token], marked.defaults));
         const info = commandInfo(token.raw);
+        if (info?.name === 'images') {
+            span.querySelectorAll('.c-images-nav, .c-images-status').forEach(element => element.remove());
+            span.querySelectorAll('.c-images-trigger').forEach(button => {
+                const image = document.createElement('span');
+                image.className = button.className;
+                image.append(...button.childNodes);
+                button.replaceWith(image);
+            });
+        }
         if (info || token.type === 'placeholder' || token.type === 'textDivider') {
             span.classList.add('editor-command');
             span.tabIndex = 0;
@@ -813,6 +923,7 @@
     }
 
     function renderPreview() {
+        if (photoPreview.open) photoPreview.close();
         const previous = document.createDocumentFragment();
         while (content.firstChild) previous.appendChild(content.firstChild);
         const editable = content.getAttribute('contenteditable');
@@ -1330,6 +1441,13 @@
                 const raw = `[--${values[0]}--]`;
                 if (parseTextDivider(raw)?.raw !== raw) throw new Error('分隔線內容無效。');
                 return () => insertInlineCommand(range, raw);
+            });
+            return;
+        }
+        if (action === 'images') {
+            editImages([['', '']], values => {
+                const command = imagesCommand(values);
+                return () => insertInlineCommand(range, command);
             });
             return;
         }

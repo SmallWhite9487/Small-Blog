@@ -143,6 +143,46 @@ function parseMiniViewCard(source) {
     return command && { type: 'miniViewCard', ...command };
 }
 
+function parseImages(source) {
+    const opening = /^c_images\(\s*/.exec(source);
+    if (!opening) return null;
+    let index = opening[0].length;
+    const args = [];
+    function skipSpaces() {
+        while (index < source.length && /\s/.test(source[index])) index++;
+    }
+    while (index < source.length) {
+        const paired = source[index] === '[';
+        if (paired) {
+            index++;
+            skipSpaces();
+        }
+        const path = readQuotedArgument(source, index, 0);
+        if (!path || !path.value.trim()) return null;
+        index = path.end;
+        skipSpaces();
+        let comment = '';
+        if (paired) {
+            if (source[index++] !== ',') return null;
+            skipSpaces();
+            const value = readQuotedArgument(source, index, 0);
+            if (!value) return null;
+            comment = value.value;
+            index = value.end;
+            skipSpaces();
+            if (source[index++] !== ']') return null;
+            skipSpaces();
+        }
+        args.push([path.value, comment]);
+        if (source[index] === ')') {
+            return { type: 'images', raw: source.slice(0, index + 1), args };
+        }
+        if (source[index++] !== ',') return null;
+        skipSpaces();
+    }
+    return null;
+}
+
 function parseSortEntries(source, readEntry) {
     const entries = [];
     let index = 0;
@@ -302,6 +342,43 @@ if (window.marked) {
             },
             renderer() {
                 return '<span class="markdown-placeholder" aria-hidden="true"></span>';
+            }
+        }, {
+            // c_images(["照片路徑", "留言"], ...) 依順序堆疊照片。
+            name: 'images',
+            level: 'inline',
+            start(source) {
+                return source.indexOf('c_images(');
+            },
+            tokenizer(source) {
+                return parseImages(source) || undefined;
+            },
+            renderer(token) {
+                const direction = Math.random() < 0.5 ? -1 : 1;
+                const angles = token.args.map((_, index) => {
+                    if (token.args.length === 1) return -15 + Math.random() * 30;
+                    if (index === 0) return -0.5 + Math.random();
+                    const magnitude = 1 + (index - 0.8 + Math.random() * 0.6) * 14 / (token.args.length - 1);
+                    return direction * (index % 2 ? 1 : -1) * magnitude;
+                });
+                const images = token.args.map(([path, comment], index) => {
+                    const renderedComment = renderSecretText(comment);
+                    const label = document.createElement('template');
+                    label.innerHTML = renderedComment;
+                    label.content.querySelectorAll('rt, rp').forEach(annotation => annotation.remove());
+                    const text = label.content.textContent;
+                    return `<span class="c-images-item" style="--image-angle:${angles[index]}deg;--image-layer:${token.args.length - index}">` +
+                        `<button type="button" class="c-images-trigger" aria-haspopup="dialog" ` +
+                        `aria-label="${escapeHtmlAttribute(`查看照片 ${index + 1}${text ? `：${text}` : ''}`)}">` +
+                        `<img src="${escapeHtmlAttribute(path)}" alt="照片 ${index + 1}" loading="lazy"></button>` +
+                        `<span class="c-images-comment" aria-hidden="true">${renderedComment}</span></span>`;
+                }).join('');
+                const controls = token.args.length > 1
+                    ? '<button type="button" class="c-images-nav c-images-prev" aria-label="上一張照片"></button>' +
+                      '<button type="button" class="c-images-nav c-images-next" aria-label="下一張照片"></button>' +
+                      `<span class="c-images-status" role="status">照片 1 / ${token.args.length}</span>`
+                    : '';
+                return `<span class="c-images">${images}${controls}</span>`;
             }
         }, {
             // c_mini_view_card("標題", 4.5, "評論", "海報 URL"); 標題和評論可嵌套 c_ruby，評分也可加雙引號。

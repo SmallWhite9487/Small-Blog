@@ -8,6 +8,11 @@ const articleToc = document.getElementById('article-toc');
 const articleTocList = document.getElementById('article-toc-list');
 const posterPreview = document.getElementById('poster-preview');
 const posterPreviewImage = document.getElementById('poster-preview-image');
+const photoPreview = document.getElementById('photo-preview');
+const photoPreviewImage = document.getElementById('photo-preview-image');
+const photoPreviewComment = document.getElementById('photo-preview-comment');
+const photoPreviewError = document.getElementById('photo-preview-error');
+const photoPreviewClose = document.getElementById('photo-preview-close');
 const miniViewModal = document.getElementById('mini-view-modal');
 const miniViewModalPoster = document.getElementById('mini-view-modal-poster');
 const miniViewModalTitle = document.getElementById('mini-view-modal-title');
@@ -53,7 +58,7 @@ function clearFuriganaFocus() {
         cancelAnimationFrame(furiganaFocusFrame);
         furiganaFocusFrame = null;
     }
-    [content, miniViewModal].forEach(root => root.querySelectorAll('rt, rp').forEach(annotation => {
+    [content, miniViewModal, photoPreview].forEach(root => root.querySelectorAll('rt, rp').forEach(annotation => {
         annotation.style.removeProperty('--furigana-focus-x');
         annotation.style.removeProperty('--furigana-focus-y');
     }));
@@ -62,7 +67,7 @@ function clearFuriganaFocus() {
 function updateFuriganaFocus() {
     furiganaFocusFrame = null;
     if (furiganaMode !== 'focus' || !furiganaFocusPoint) return;
-    const root = miniViewModal.open ? miniViewModal : content;
+    const root = photoPreview.open ? photoPreview : miniViewModal.open ? miniViewModal : content;
     const annotations = Array.from(root.querySelectorAll('rt, rp'));
     const bounds = annotations.map(annotation => annotation.getBoundingClientRect());
     annotations.forEach((annotation, index) => {
@@ -90,7 +95,7 @@ function setFuriganaFocusPoint(x, y) {
 }
 
 function updateFurigana() {
-    for (const root of [content, miniViewModal]) {
+    for (const root of [content, miniViewModal, photoPreview]) {
         root.classList.toggle('hide-furigana', furiganaMode === 'off');
         root.classList.toggle('focus-furigana', furiganaMode === 'focus');
     }
@@ -116,7 +121,7 @@ furiganaToggle.addEventListener('click', () => {
     }
 });
 
-for (const root of [content, miniViewModal]) {
+for (const root of [content, miniViewModal, photoPreview]) {
     root.addEventListener('pointermove', event => {
         setFuriganaFocusPoint(event.clientX, event.clientY);
     });
@@ -133,6 +138,7 @@ for (const root of [content, miniViewModal]) {
     });
 }
 miniViewModalComment.addEventListener('scroll', scheduleFuriganaFocus, { passive: true });
+photoPreviewComment.addEventListener('scroll', scheduleFuriganaFocus, { passive: true });
 window.addEventListener('scroll', scheduleFuriganaFocus, { passive: true });
 window.addEventListener('resize', scheduleFuriganaFocus);
 
@@ -373,6 +379,206 @@ function enablePosterPreview() {
 }
 
 mobileReviewLayout.addEventListener('change', updatePosterPreviewLabels);
+
+let photoTrigger = null;
+let photoFlight = null;
+let photoClosing = false;
+let photoSession = 0;
+
+function photoOrigin(trigger) {
+    if (!trigger?.isConnected || !trigger.offsetWidth || !trigger.offsetHeight) return null;
+    const rect = trigger.getBoundingClientRect();
+    const buttonTransform = new DOMMatrixReadOnly(getComputedStyle(trigger).transform);
+    const scale = Math.hypot(buttonTransform.a, buttonTransform.b);
+    const itemTransform = new DOMMatrixReadOnly(getComputedStyle(trigger.closest('.c-images-item')).transform);
+    const width = trigger.offsetWidth * scale;
+    const height = trigger.offsetHeight * scale;
+    return {
+        left: rect.left + rect.width / 2 - width / 2,
+        top: rect.top + rect.height / 2 - height / 2,
+        width, height,
+        angle: Math.atan2(itemTransform.b, itemTransform.a) * 180 / Math.PI
+    };
+}
+
+function photoTarget() {
+    const rect = photoPreviewImage.getBoundingClientRect();
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height, angle: 0 };
+}
+
+function stopPhotoFlight() {
+    if (!photoFlight) return;
+    photoFlight.animation.cancel();
+    photoFlight.image.remove();
+    photoFlight = null;
+}
+
+function animatePhoto(from, to, done) {
+    if (!from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        done();
+        return;
+    }
+    const image = document.createElement('img');
+    image.className = 'photo-preview-flight';
+    image.src = photoPreviewImage.currentSrc || photoPreviewImage.src;
+    image.alt = '';
+    image.setAttribute('aria-hidden', 'true');
+    photoPreview.appendChild(image);
+    const frame = bounds => ({
+        left: `${bounds.left}px`, top: `${bounds.top}px`,
+        width: `${bounds.width}px`, height: `${bounds.height}px`,
+        transform: `rotate(${bounds.angle}deg)`
+    });
+    const animation = image.animate([frame(from), frame(to)], {
+        duration: 360, easing: 'ease-in-out', fill: 'both'
+    });
+    photoFlight = { image, animation };
+    animation.onfinish = () => {
+        image.remove();
+        photoFlight = null;
+        done();
+    };
+}
+
+async function openPhotoPreview(trigger) {
+    if (photoPreview.open) return;
+    const item = trigger.closest('.c-images-item');
+    const image = trigger.querySelector('img');
+    const comment = item?.querySelector('.c-images-comment');
+    if (!item || !image || !comment) {
+        console.error('照片堆疊缺少圖片或留言。');
+        return;
+    }
+    const origin = photoOrigin(trigger);
+    const session = ++photoSession;
+    photoTrigger = trigger;
+    photoClosing = false;
+    photoPreviewImage.style.visibility = 'hidden';
+    photoPreviewImage.alt = image.alt;
+    photoPreviewImage.src = image.currentSrc || image.src;
+    photoPreviewComment.replaceChildren(...comment.cloneNode(true).childNodes);
+    photoPreviewComment.querySelectorAll('.c-state:not(.c-state-online):not(.c-state-offline)').forEach(indicator => {
+        delete indicator.dataset.stateStarted;
+    });
+    initializeStateIndicators(photoPreviewComment);
+    photoPreviewError.textContent = '照片載入中…';
+    photoPreviewError.hidden = false;
+    item.classList.add('is-previewed');
+    photoPreview.showModal();
+    photoPreviewClose.focus();
+    try {
+        await photoPreviewImage.decode();
+        if (session !== photoSession || !photoPreview.open || photoClosing) return;
+        photoPreviewError.hidden = true;
+        photoPreviewImage.style.setProperty('--photo-ratio',
+            photoPreviewImage.naturalWidth / photoPreviewImage.naturalHeight);
+        animatePhoto(origin, photoTarget(), () => { photoPreviewImage.style.visibility = ''; });
+    } catch (error) {
+        if (session !== photoSession || !photoPreview.open || photoClosing) return;
+        console.error('照片預覽載入失敗:', image.src, error);
+        photoPreviewError.hidden = false;
+        photoPreviewError.textContent = '照片載入失敗，請檢查圖片路徑。';
+    }
+}
+
+function closePhotoPreview() {
+    if (!photoPreview.open || photoClosing) return;
+    photoClosing = true;
+    ++photoSession;
+    const ready = photoPreviewImage.naturalWidth > 0 && photoPreviewError.hidden;
+    stopPhotoFlight();
+    if (!ready) {
+        photoPreview.close();
+        return;
+    }
+    const start = photoTarget();
+    const end = photoOrigin(photoTrigger);
+    photoPreviewImage.style.visibility = 'hidden';
+    animatePhoto(start, end, () => photoPreview.close());
+}
+
+content.addEventListener('click', event => {
+    if (content.isContentEditable || event.defaultPrevented || !(event.target instanceof Element)) return;
+    const trigger = event.target.closest('.c-images-trigger');
+    if (!trigger || !content.contains(trigger)) return;
+    event.preventDefault();
+    openPhotoPreview(trigger);
+});
+photoPreviewClose.addEventListener('click', closePhotoPreview);
+photoPreview.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closePhotoPreview();
+});
+photoPreview.addEventListener('cancel', event => {
+    event.preventDefault();
+    closePhotoPreview();
+});
+photoPreview.addEventListener('click', event => {
+    if (event.target === photoPreview) closePhotoPreview();
+});
+photoPreview.addEventListener('close', () => {
+    if (photoPreview.open) return;
+    ++photoSession;
+    stopPhotoFlight();
+    const trigger = photoTrigger;
+    trigger?.closest('.c-images-item')?.classList.remove('is-previewed');
+    photoTrigger = null;
+    photoClosing = false;
+    photoPreviewImage.removeAttribute('src');
+    photoPreviewComment.replaceChildren();
+    photoPreviewError.hidden = true;
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+});
+
+function rotatePhotoStack(stack, forward) {
+    if (stack.classList.contains('is-rotating')) return;
+    const items = Array.from(stack.querySelectorAll(':scope > .c-images-item'));
+    if (items.length < 2) return;
+    const ordered = items.slice().sort((a, b) =>
+        Number(b.style.getPropertyValue('--image-layer')) - Number(a.style.getPropertyValue('--image-layer')));
+    const moving = forward ? ordered.shift() : ordered.pop();
+    const updateLayers = () => {
+        if (forward) ordered.push(moving);
+        else ordered.unshift(moving);
+        ordered.forEach((item, index) => {
+            item.style.setProperty('--image-layer', items.length - index);
+        });
+        const status = stack.querySelector('.c-images-status');
+        if (status) status.textContent = `照片 ${items.indexOf(ordered[0]) + 1} / ${items.length}`;
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        updateLayers();
+        return;
+    }
+    stack.classList.add('is-rotating');
+    const angle = moving.style.getPropertyValue('--image-angle');
+    const distance = Math.min(moving.offsetWidth * 0.65, stack.clientWidth * 0.3) * (forward ? -1 : 1);
+    const center = `rotate(${angle})`;
+    const side = `translateX(${distance}px) rotate(${angle})`;
+    const outgoing = moving.animate([{ transform: center }, { transform: side }],
+        { duration: 230, easing: 'ease-in-out', fill: 'both' });
+    outgoing.onfinish = () => {
+        updateLayers();
+        const incoming = moving.animate([{ transform: side }, { transform: center }],
+            { duration: 230, easing: 'ease-in-out', fill: 'both' });
+        outgoing.cancel();
+        incoming.onfinish = () => {
+            incoming.cancel();
+            stack.classList.remove('is-rotating');
+        };
+    };
+}
+
+content.addEventListener('click', event => {
+    if (content.isContentEditable || event.defaultPrevented || !(event.target instanceof Element)) return;
+    const button = event.target.closest('.c-images-nav');
+    if (!button || !content.contains(button)) return;
+    event.preventDefault();
+    rotatePhotoStack(button.closest('.c-images'), button.classList.contains('c-images-next'));
+});
+
 content.addEventListener('click', event => {
     if (!mobileReviewLayout.matches || event.defaultPrevented || !(event.target instanceof Element)) return;
     const card = event.target.closest('.mini-view-card');
@@ -596,6 +802,7 @@ async function loadCardPreview(preview) {
 
 function renderOpenArticle() {
     const { post, source } = currentArticle;
+    if (photoPreview.open) photoPreview.close();
     if (posterPreview.open) posterPreview.close();
     if (miniViewModal.open) miniViewModal.close();
     clearArticleToc();

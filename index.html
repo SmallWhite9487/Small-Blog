@@ -6,7 +6,7 @@
         <title>千穹日記 - ちそらにっき</title>
         <link rel="alternate" type="application/rss+xml" title="千穹日記 RSS" href="rss.xml">
         <link rel="icon" type="image/png" href="items/icons/icon-web.png">
-        <link rel="stylesheet" href="style.css?v=20261219-1">
+        <link rel="stylesheet" href="style.css?v=20261224-7">
     </head>
 
     <body class="github-body">
@@ -81,8 +81,12 @@
             <p>Powered by <a href="https://github.com/SmallWhite9487/Small-Blog">Github</a> & Cloudflare Pages · <a href="rss.xml">RSS</a></p>
         </footer>
 
-        <button type="button" class="back-to-top" id="back-to-top"
-                aria-label="回到頂部 / Back to top" title="回到頂部 / Back to top">↑</button>
+        <button type="button" class="back-to-top" id="back-to-top" disabled
+                aria-label="回到頂部 / Back to top" title="回到頂部 / Back to top">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 19V5M6 11l6-6 6 6"></path>
+            </svg>
+        </button>
         <dialog id="hid-notice" class="hid-notice" aria-labelledby="hid-notice-title">
             <h2 id="hid-notice-title">尚未觸發 / Not triggered yet</h2>
             <form method="dialog">
@@ -95,6 +99,15 @@
             <form method="dialog">
                 <button type="submit" class="poster-preview-close" aria-label="關閉海報預覽" autofocus>×</button>
             </form>
+        </dialog>
+
+        <dialog id="photo-preview" class="photo-preview" aria-label="照片預覽" aria-describedby="photo-preview-comment">
+            <button type="button" class="poster-preview-close" id="photo-preview-close" aria-label="關閉照片預覽" autofocus>×</button>
+            <div class="photo-preview-panel">
+                <img id="photo-preview-image" class="photo-preview-image" alt="">
+                <p id="photo-preview-comment" class="photo-preview-comment"></p>
+                <p id="photo-preview-error" role="alert" hidden></p>
+            </div>
         </dialog>
 
         <!-- 手機版評分卡詳情 -->
@@ -119,9 +132,9 @@
         <script src="banner.js?v=20261219-1"></script>
         <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
         <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
-        <script src="markdown-extensions.js?v=20261214-2"></script>
-        <script src="blog.js?v=20261219-2"></script>
-        <script src="navigation.js?v=20261219-1"></script>
+        <script src="markdown-extensions.js?v=20261224-4"></script>
+        <script src="blog.js?v=20261224-3"></script>
+        <script src="navigation.js?v=20261224-4"></script>
     </body>
 </html>
 
