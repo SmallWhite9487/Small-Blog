@@ -151,8 +151,8 @@ function articleTags(file) {
     let priority = 0;
     let secret = false;
     let match;
-    while ((match = /^\[(T[1-3]?|S)\]/.exec(name))) {
-        if (match[1] === 'S') {
+    while ((match = /^\[(T[1-3]?|\*?S)\]/.exec(name))) {
+        if (match[1] === 'S' || match[1] === '*S') {
             secret = true;
         } else {
             const level = match[1] === 'T' ? 1 : Number(match[1].slice(1));

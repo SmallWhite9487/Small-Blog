@@ -87,8 +87,9 @@ def write_rss(root, posts, new_item_revisions=None):
                 or not isinstance(record.get("updates"), list)):
             raise ValueError("RSS 文章狀態格式無效。")
         hidden = post["secret"]
+        rss_title_visible = hidden and post.get("rssTitleVisible") is True
         url = SITE_URL + "?article=HID" if hidden else SITE_URL + "?" + urlencode({"article": post["file"]})
-        title = "已隱藏 / Hidden" if hidden else post["title"]
+        title = "已隱藏 / Hidden" if hidden and not rss_title_visible else post["title"]
         if "guid" not in record:
             if record["updates"]:
                 record["guid"] = "urn:uuid:" + record["updates"][-1]["id"]
@@ -118,12 +119,9 @@ def write_rss(root, posts, new_item_revisions=None):
         if record["updates"]:
             update = record["updates"][0]
             published = datetime.fromisoformat(update["date"].replace("Z", "+00:00")).astimezone(JAPAN_TIME)
-            if hidden:
-                description = f'{title} - {post["title"]} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
-            else:
-                description = f'{title} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
-        elif hidden:
-            description = f'{title} - {post["title"]} (最後編輯時間未記錄 / Last edit not recorded)'
+            description = f'{title} UTC+9 {published:%Y/%m/%d %H:%M} Updated'
+        elif hidden and not rss_title_visible:
+            description = f'{title} (最後編輯時間未記錄 / Last edit not recorded)'
         if "metadata" in post:
             metadata = post["metadata"]
             parts = [metadata.get("TYPE"), "・".join(metadata.get("TAGS", [])), metadata.get("LANG")]

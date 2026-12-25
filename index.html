@@ -6,7 +6,7 @@
         <title>千穹日記 - ちそらにっき</title>
         <link rel="alternate" type="application/rss+xml" title="千穹日記 RSS" href="rss.xml">
         <link rel="icon" type="image/png" href="items/icons/icon-web.png">
-        <link rel="stylesheet" href="style.css?v=20261224-8">
+        <link rel="stylesheet" href="style.css?v=20261225-1">
     </head>
 
     <body class="github-body">
@@ -87,12 +87,10 @@
                 <path d="M12 19V5M6 11l6-6 6 6"></path>
             </svg>
         </button>
-        <dialog id="hid-notice" class="hid-notice" aria-labelledby="hid-notice-title">
-            <h2 id="hid-notice-title">尚未觸發 / Not triggered yet</h2>
-            <form method="dialog">
-                <button type="submit">關閉 / Close</button>
-            </form>
-        </dialog>
+        <div id="hid-notice" class="hid-notice" role="status" aria-live="polite" aria-atomic="true" hidden>
+            <span>看起來入口不在這裡呢 It looks like the entrance isn't here</span>
+            <span class="hid-notice-progress" aria-hidden="true"></span>
+        </div>
 
         <dialog id="poster-preview" class="poster-preview" aria-label="海報預覽">
             <img id="poster-preview-image" alt="">
@@ -135,7 +133,7 @@
         <script src="article-head.js?v=20261224-1"></script>
         <script src="markdown-extensions.js?v=20261224-5"></script>
         <script src="blog.js?v=20261224-6"></script>
-        <script src="navigation.js?v=20261224-4"></script>
+        <script src="navigation.js?v=20261225-1"></script>
     </body>
 </html>
 

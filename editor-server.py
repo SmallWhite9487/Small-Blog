@@ -78,21 +78,27 @@ def post_entry(filename):
     name = filename
     priority = 0
     secret = False
+    rss_title_visible = False
     while True:
-        match = re.match(r"^\[(T[1-3]?|S)\]", name)
+        match = re.match(r"^\[(T[1-3]?|\*?S)\]", name)
         if not match:
             break
         tag = match.group(1)
-        if tag == "S":
+        if tag in {"S", "*S"}:
             secret = True
+            if tag == "*S":
+                rss_title_visible = True
         else:
             level = 1 if tag == "T" else int(tag[1:])
             priority = max(priority, 4 - level)
         name = name[match.end():]
     date = re.match(r"^\d{4}-\d{2}-\d{2}", name)
     title = re.sub(r"^\d{4}-\d{2}-\d{2}[-_\s]+", "", name[:-3])
-    return {"file": f"articles/{filename}", "title": title, "date": date.group() if date else "",
+    post = {"file": f"articles/{filename}", "title": title, "date": date.group() if date else "",
             "pinned": priority > 0, "priority": priority, "secret": secret}
+    if rss_title_visible:
+        post["rssTitleVisible"] = True
+    return post
 
 
 @app.get("/")

@@ -20,10 +20,10 @@
       "guid": "https://blog.smallweb.work/?article=articles%2F2026-11-19-%E3%82%A2%E3%83%8B%E3%83%A1%E3%83%BB%E5%8B%95%E7%94%BB%E3%81%AE%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88.md"
     },
     "1ab306f0e0d9fb90f47378b1fc9036504d62dae8fbd100d8220a29b94f0c78f1": {
-      "hash": "b152b2f9d432d2c08d0828419cff984aea4d43a078ea288b58e419c7453829e4",
+      "hash": "34b3879352920199d4248dd0094876ac5989152cbdee388caad9ba18b133d29b",
       "updates": [
         {
-          "date": "2026-12-24T11:09:11.642646Z"
+          "date": "2026-12-25T15:50:11.380991Z"
         }
       ],
       "guid": "https://blog.smallweb.work/?article=articles%2F%5BT1%5D2026-11-15-%E8%87%AA%E5%B7%B1%E7%B4%B9%E4%BB%8B.md"
@@ -45,6 +45,11 @@
       "hash": "48d1c49bc4cf4aabe6d7c7fdb343ffe3ed0ef75b132f9bbb599f867f02ea6159",
       "updates": [],
       "guid": "urn:sha256:d3796fbe408f0e92d2b19ed4c7d38f34851b5fb13b9e943af8840215ceae4bfe"
+    },
+    "2338c2bdf50d7609d01715eb918ee5effeaa101f10a888208b9a151145c9899b": {
+      "hash": "8b128fb069bc56d0c444ede177f844a42fe73edc848ede575c6b8087002b41a3",
+      "updates": [],
+      "guid": "urn:sha256:2338c2bdf50d7609d01715eb918ee5effeaa101f10a888208b9a151145c9899b"
     }
   }
 }

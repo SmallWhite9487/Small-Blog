@@ -4,6 +4,20 @@ const isHiddenRssLink = new URLSearchParams(window.location.search).get('article
 const backToTopThreshold = 50;
 let backToTopFrame = null;
 
+function showHiddenEntryNotice() {
+    hidNotice.hidden = false;
+    requestAnimationFrame(() => hidNotice.classList.add('is-visible'));
+    window.setTimeout(() => {
+        hidNotice.classList.remove('is-visible');
+        window.setTimeout(() => {
+            hidNotice.hidden = true;
+            hidNotice.classList.remove('is-visible');
+        }, 350);
+    }, 4000);
+}
+
+if (isHiddenRssLink) showHiddenEntryNotice();
+
 function updateBackToTop() {
     const visible = window.scrollY >= backToTopThreshold;
     backToTopButton.classList.toggle('is-visible', visible);
@@ -43,5 +57,4 @@ backToTopButton.addEventListener('click', () => {
         };
         backToTopFrame = window.requestAnimationFrame(scroll);
     }
-    if (isHiddenRssLink && !hidNotice.open) hidNotice.showModal();
 });

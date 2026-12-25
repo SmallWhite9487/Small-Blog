@@ -1326,30 +1326,53 @@ footer { /* 頁腳 */
         transition: none;
     }
 }
-.hid-notice { /* 特殊 RSS 入口提示視窗 */
+.hid-notice { /* 隱藏 RSS 入口的右下角提示 */
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 21;
     box-sizing: border-box;
-    width: min(380px, calc(100vw - 32px));
+    width: min(360px, calc(100vw - 32px));
+    padding: 16px 18px 20px;
+    overflow: hidden;
     border: 1px solid #6e7681;
-    border-radius: 12px;
+    border-radius: 10px;
     background: #161b22;
     color: #e6edf3;
-    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    font-size: 15px;
+    opacity: 0;
+    transform: translateX(calc(100% + 32px));
+    transition: opacity 300ms ease, transform 300ms ease;
 }
-.hid-notice::backdrop { /* 特殊入口提示視窗背景遮罩 */
-    background: rgba(0, 0, 0, 0.7);
+.hid-notice.is-visible { /* 入口提示滑入畫面 */
+    opacity: 1;
+    transform: translateX(0);
 }
-.hid-notice button { /* 特殊入口提示視窗關閉按鈕 */
-    padding: 8px 14px;
-    border: 1px solid #6e7681;
-    border-radius: 6px;
-    background: #21262d;
-    color: #e6edf3;
-    font: inherit;
-    cursor: pointer;
+.hid-notice-progress { /* 四秒自動收回的底部進度條 */
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: #87ceeb;
+    transform: scaleX(0);
+    transform-origin: left center;
 }
-.hid-notice button:hover, .hid-notice button:focus-visible { /* 關閉按鈕懸停與鍵盤焦點 */
-    border-color: #87ceeb;
-    background: #30363d;
+.hid-notice.is-visible .hid-notice-progress { /* 提示顯示期間推進進度 */
+    animation: hid-notice-progress 4s linear forwards;
+}
+@keyframes hid-notice-progress { /* 入口提示倒數四秒 */
+    to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) { /* 減少入口提示動畫 */
+    .hid-notice { /* 停用滑入滑出動畫 */
+        transition: none;
+    }
+    .hid-notice-progress { /* 仍以靜態進度條提示 */
+        animation: none !important;
+        transform: none;
+    }
 }
 .footer-divider { /* 頁腳分割線 */
     width: 50%;

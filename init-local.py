@@ -16,13 +16,16 @@ class ArticleManager:
         name = filename
         priority = 0
         secret = False
+        rss_title_visible = False
         while True:
-            match = re.match(r"^\[(T[1-3]?|S)\]", name)
+            match = re.match(r"^\[(T[1-3]?|\*?S)\]", name)
             if not match:
                 break
             tag = match.group(1)
-            if tag == "S":
+            if tag in {"S", "*S"}:
                 secret = True
+                if tag == "*S":
+                    rss_title_visible = True
             else:
                 level = 1 if tag == "T" else int(tag[1:])
                 priority = max(priority, 4 - level)
@@ -32,10 +35,10 @@ class ArticleManager:
         date_match = re.match(r"^\d{4}-\d{2}-\d{2}", name)
         date = date_match.group() if date_match else ""
         filepath = "articles/" + filename
-        return [filepath, title, date, pinned, priority, secret]
+        return [filepath, title, date, pinned, priority, secret, rss_title_visible]
     
     def process_json_files(self, filedata):
-        filepath, title, date, pinned, priority, secret = filedata
+        filepath, title, date, pinned, priority, secret, rss_title_visible = filedata
         post = {
             "file": filepath,
             "title": title,
@@ -44,6 +47,8 @@ class ArticleManager:
             "priority": priority,
             "secret": secret
         }
+        if rss_title_visible:
+            post["rssTitleVisible"] = True
         if filepath.lower().endswith((".md", ".html")):
             with open(os.path.join(self.path, filepath), encoding="utf-8") as article:
                 metadata, _, _ = parse_article_head(article.read())

@@ -15,10 +15,12 @@ const posts = files.map(file => {
   let name = file;
   let priority = 0;
   let secret = false;
+  let rssTitleVisible = false;
   let tag;
-  while ((tag = /^\[(T[1-3]?|S)\]/.exec(name))) {
-    if (tag[1] === 'S') {
+  while ((tag = /^\[(T[1-3]?|\*?S)\]/.exec(name))) {
+    if (tag[1] === 'S' || tag[1] === '*S') {
       secret = true;
+      if (tag[1] === '*S') rssTitleVisible = true;
     } else {
       const level = tag[1] === 'T' ? 1 : Number(tag[1].slice(1));
       priority = Math.max(priority, 4 - level);
@@ -40,7 +42,8 @@ const posts = files.map(file => {
     date,
     pinned,
     priority,
-    secret
+    secret,
+    ...(rssTitleVisible ? { rssTitleVisible: true } : {})
   };
   const source = fs.readFileSync(path.join(postsDir, file), 'utf8');
   return applyArticleHead(post, parseArticleHead(source).metadata);
@@ -79,7 +82,7 @@ for (const post of posts) {
     .replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
     .replace(/%20/g, '+');
   const link = post.secret ? `${siteUrl}?article=HID` : `${siteUrl}?article=${file}`;
-  const title = post.secret ? '已隱藏 / Hidden' : post.title;
+  const title = post.secret && !post.rssTitleVisible ? '已隱藏 / Hidden' : post.title;
   if (!Object.prototype.hasOwnProperty.call(record, 'guid')) {
     if (record.updates.length) {
       const update = record.updates[record.updates.length - 1];
@@ -114,11 +117,9 @@ for (const post of posts) {
     date = updated;
     const japanTime = new Date(updated.getTime() + 9 * 3600000);
     const formatted = japanTime.toISOString().slice(0, 16).replace('T', ' ').replace(/-/g, '/');
-    description = post.secret
-      ? `${title} - ${post.title} UTC+9 ${formatted} Updated`
-      : `${title} UTC+9 ${formatted} Updated`;
+    description = `${title} UTC+9 ${formatted} Updated`;
   } else if (post.secret) {
-    description = `${title} - ${post.title} (最後編輯時間未記錄 / Last edit not recorded)`;
+    description = `${title} (最後編輯時間未記錄 / Last edit not recorded)`;
   }
   if (post.metadata) {
     const parts = [post.metadata.TYPE, post.metadata.TAGS?.join('・'), post.metadata.LANG].filter(Boolean);
