@@ -210,7 +210,7 @@ function updateBannerDate() {
     currentSlide.classList.remove("entering", "leaving");
     const loading = document.createElement("p");
     loading.setAttribute("role", "status");
-    loading.textContent = "橫幅載入中… / Loading banners…";
+    loading.textContent = "少女祈祷中…/ Loading banners…";
     currentSlide.replaceChildren(loading);
     nextBanner = prepareBanner();
     followingBanner = activeBanners.length > 1 ? prepareBanner() : null;

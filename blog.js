@@ -223,12 +223,12 @@ function initializeGitHubStars(root, updateIndicator) {
             try {
                 const stars = await getGitHubStars(indicator.dataset.ghRepo);
                 if (indicator.isConnected) updateIndicator(indicator, () => {
-                    indicator.textContent = `⭐ ${stars}`;
+                    indicator.textContent = `✪ ${stars}`;
                 });
             } catch (error) {
                 console.warn('GitHub 星數載入失敗:', error);
                 if (indicator.isConnected) updateIndicator(indicator, () => {
-                    indicator.textContent = '⭐ 無法取得';
+                    indicator.textContent = '✪ 無法取得';
                 });
             }
         })();
@@ -519,7 +519,7 @@ async function openPhotoPreview(trigger) {
         delete indicator.dataset.stateStarted;
     });
     initializeStateIndicators(photoPreviewComment);
-    photoPreviewError.textContent = '照片載入中…';
+    photoPreviewError.textContent = '少女祈祷中… / Loading photo…';
     photoPreviewError.hidden = false;
     item.classList.add('is-previewed');
     photoPreview.showModal();
@@ -900,7 +900,7 @@ async function openArticle(post, link) {
     lastLink = link;
     list.hidden = true;
     reader.hidden = false;
-    content.textContent = '文章載入中… / Loading article…';
+    content.textContent = '少女祈祷中…/ Loading article…';
     backButton.focus();
 
     try {
@@ -979,7 +979,7 @@ function createArticleCard(post) {
 
     const excerpt = document.createElement('div');
     excerpt.className = 'article-excerpt';
-    excerpt.textContent = '文章預覽載入中… / Loading article preview…';
+    excerpt.textContent = '少女祈祷中… / Loading article preview…';
     const preview = document.createElement('div');
     preview.className = 'excerpt-preview';
     preview.appendChild(excerpt);

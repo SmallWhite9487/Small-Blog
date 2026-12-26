@@ -465,7 +465,7 @@ if (window.marked) {
                 if (command) return { type: 'githubStars', ...command };
             },
             renderer(token) {
-                return `<span class="c-gh-stars" data-gh-repo="${escapeHtmlAttribute(token.args[0])}" role="status">⭐ 載入中…</span>`;
+                return `<span class="c-gh-stars" data-gh-repo="${escapeHtmlAttribute(token.args[0])}" role="status">✪ 少女祈祷中…</span>`;
             }
         }, {
             name: 'customLink',
