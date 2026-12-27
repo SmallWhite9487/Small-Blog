@@ -213,9 +213,9 @@ def save_article():
 @app.get("/<path:filename>")
 def static_file(filename):
     path = (ROOT / filename).resolve()
-    allowed = (filename in {"editor.js", "article-head.js", "style.css", "banner.js", "blog.js",
-                            "timer-profile.js", "markdown-extensions.js", "posts.json", "rss.xml"} or
-               filename.startswith(("articles/", "items/")))
+    allowed = (filename in {"editor.js", "article-head.js", "moment-head.js", "style.css", "banner.js", "blog.js",
+                            "timer-profile.js", "markdown-extensions.js", "posts.json", "moments.json", "rss.xml"} or
+               filename.startswith(("articles/", "moments/", "items/")))
     if not allowed or not path.is_relative_to(ROOT) or not path.is_file():
         abort(404)
     return send_from_directory(ROOT, filename)

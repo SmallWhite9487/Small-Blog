@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { parseArticleHead, applyArticleHead } = require('./article-head');
+const { parseMomentHead } = require('./moment-head');
 
 const postsDir = path.join(__dirname, 'articles');
 const files = fs.readdirSync(postsDir)
@@ -48,6 +49,22 @@ const posts = files.map(file => {
   const source = fs.readFileSync(path.join(postsDir, file), 'utf8');
   return applyArticleHead(post, parseArticleHead(source).metadata);
 });
+
+const momentsDir = path.join(__dirname, 'moments');
+const moments = (fs.existsSync(momentsDir) ? fs.readdirSync(momentsDir) : [])
+  .filter(file => file.toLowerCase().endsWith('.md')).sort().map(file => {
+    const prefixes = /^(?:(?:\[(?:T[1-3]?|\*?S)\]))*/.exec(file)[0];
+    const tags = [...prefixes.matchAll(/\[(T[1-3]?|\*?S)\]/g)].map(match => match[1]);
+    const priority = Math.max(0, ...tags.filter(tag => tag.startsWith('T'))
+      .map(tag => 4 - (tag === 'T' ? 1 : Number(tag.slice(1)))));
+    try {
+      const { date } = parseMomentHead(fs.readFileSync(path.join(momentsDir, file), 'utf8'));
+      return { file: `moments/${file}`, date, priority, secret: tags.some(tag => tag === 'S' || tag === '*S') };
+    } catch (error) {
+      throw new Error(`說說 ${file}：${error.message}`);
+    }
+  });
+fs.writeFileSync(path.join(__dirname, 'moments.json'), JSON.stringify(moments, null, 2), 'utf8');
 
 fs.writeFileSync(path.join(__dirname, 'posts.json'), JSON.stringify(posts, null, 2), 'utf-8');
 

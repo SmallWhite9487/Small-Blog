@@ -3,6 +3,7 @@ import os
 import re
 from rss_generator import list_rss_articles, write_rss
 from article_head import apply_article_head, parse_article_head
+from moment_head import parse_moment_head
 
 class ArticleManager:
     def __init__(self):
@@ -107,7 +108,26 @@ if __name__ == "__main__":
     manager = ArticleManager()
     articles = manager.list_articles()
     posts = [manager.process_json_files(manager.process_files(article)) for article in articles]
+    moments_path = os.path.join(manager.path, "moments")
+    moments = []
+    if os.path.isdir(moments_path):
+        for name in sorted(os.listdir(moments_path)):
+            if not name.lower().endswith(".md"):
+                continue
+            prefix = re.match(r"^(?:\[(?:T[1-3]?|\*?S)\])*", name).group()
+            tags = re.findall(r"\[(T[1-3]?|\*?S)\]", prefix)
+            priority = max([0] + [4 - (1 if tag == "T" else int(tag[1:]))
+                                  for tag in tags if tag.startswith("T")])
+            try:
+                with open(os.path.join(moments_path, name), encoding="utf-8") as file:
+                    date, _ = parse_moment_head(file.read())
+            except ValueError as error:
+                raise ValueError(f"說說 {name}：{error}") from error
+            moments.append({"file": "moments/" + name, "date": date, "priority": priority,
+                            "secret": any(tag in {"S", "*S"} for tag in tags)})
     new_item_revisions = select_new_items(os.getcwd(), posts)
+    with open("moments.json", "w", encoding="utf-8") as file:
+        json.dump(moments, file, ensure_ascii=False, indent=2)
     manager.init_json_file()
 
     for article in articles:

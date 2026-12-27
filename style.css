@@ -353,18 +353,166 @@
     flex: 1;
     min-width: 0;
 }
+.timeline-controls { /* 動態篩選與搜尋工具列 */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.timeline-filters { /* 並排的動態類型按鈕 */
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    background: #161b22;
+}
+.timeline-controls button { /* 動態類型篩選按鈕 */
+    padding: 7px 15px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #c9d1d9;
+    font: inherit;
+    cursor: pointer;
+}
+.timeline-controls button[aria-pressed="true"] { /* 目前選擇的動態類型 */
+    border-color: #58a6ff;
+    background: #1f3a55;
+    color: #fff;
+}
+.timeline-search-wrap { /* 搜尋框填滿工具列剩餘空間 */
+    position: relative;
+    flex: 1 1 180px;
+    min-width: 0;
+}
+.timeline-search-icon { /* 搜尋框左側放大鏡圖示 */
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: #8b949e;
+    stroke-width: 2;
+    pointer-events: none;
+}
+.timeline-search { /* 動態搜尋輸入欄位 */
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 8px 12px 8px 40px;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    background: #161b22;
+    color: #e6edf3;
+    font: inherit;
+}
+.timeline-search:focus-visible { /* 搜尋框鍵盤焦點 */
+    outline: 2px solid #58a6ff;
+    outline-offset: 2px;
+}
+.blog-list:has(#blog-list[hidden]) .timeline-controls,
+.blog-list:has(#blog-list[hidden]) .moment-status,
+.blog-list:has(#blog-list[hidden]) .timeline-search-status,
+.blog-list:has(#blog-list[hidden]) .local-editor-new { /* 閱讀或編輯文章時隱藏列表控制 */
+    display: none;
+}
+.timeline-search-status { /* 動態搜尋進度或結果提示 */
+    color: #8b949e;
+    margin: 0 0 16px;
+}
+.moment-status { /* 說說索引載入狀態 */
+    color: #e3b341;
+    margin: 0 0 16px;
+}
 .card-blogs { /* 部落格卡片 */
     position: relative;
     background-color: #161b22;
     border: 1px solid #30363d;
     border-radius: 12px;
-    padding: 28px 32px;
+    padding: 28px 32px 104px;
     margin-bottom: 24px;
     transition: background-color 0.2s, border-color 0.2s;
+}
+.card-article { /* 文章卡片辨識色 */
+    border-left: 4px solid #58a6ff;
+    padding-bottom: 40px;
+}
+.card-moment { /* 說說卡片辨識色 */
+    border-left: 4px solid #e3b341;
+    padding-bottom: 76px;
+}
+.timeline-badge { /* 卡片右下角類型標記 */
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 72px;
+    height: 72px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    border-bottom-right-radius: 10px;
+    background: #1f5a85;
+    color: #fff;
+    font-size: 13px;
+    opacity: 0.25;
+    pointer-events: none;
+}
+.timeline-badge span { /* 沿三角形斜邊排列類型文字 */
+    transform: translate(14px, 14px) rotate(-45deg);
+    white-space: nowrap;
+}
+.card-moment .timeline-badge { /* 說說角標辨識色 */
+    background: #805000;
+}
+.moment-date { /* 說說發佈時間 */
+    display: block;
+    margin-bottom: 12px;
+    white-space: normal;
+}
+.moment-content.is-collapsed { /* 說說預覽限制為兩行並淡化底部 */
+    -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+}
+.moment-body { /* 說說正文容器避免段落邊距溢出 */
+    display: flow-root;
+}
+.card-blogs .moment-content .moment-body > * { /* 說說標題及首段各限制一行 */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+    margin: 0;
+}
+.card-blogs .moment-content .moment-body > :only-child:not(:is(h1, h2, h3, h4, h5, h6)) { /* 沒有獨立標題時最多顯示兩行 */
+    -webkit-line-clamp: 2;
+}
+.moment-card-link { /* 說說卡片的完整閱讀入口 */
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+.card-blogs .moment-content p { /* 說說完整正文段落 */
+    margin: 1em 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
 }
 .card-blogs:hover { /* 部落格卡片懸停效果 */
     background-color: #1c232d;
     border-color: #586574;
+}
+.card-article:hover { /* 懸停時保留文章辨識色 */
+    border-left-color: #58a6ff;
+}
+.card-moment:hover { /* 懸停時保留說說辨識色 */
+    border-left-color: #e3b341;
 }
 .card-header { /* 標題與時間同行容器 */
     display: flex;
@@ -390,15 +538,15 @@
     white-space: nowrap;
     flex-shrink: 0;
 }
-.card-blogs h2 { /* 部落格標題 */
+.card-header h2 { /* 部落格標題 */
     margin: 0;
     font-size: 26px;
 }
-.card-blogs h2 a { /* 部落格標題連結 */
+.card-header h2 a { /* 部落格標題連結 */
     color: inherit;
     text-decoration: none;
 }
-.card-blogs h2 a::after { /* 部落格標題連結覆蓋層 */
+.card-header h2 a::after { /* 部落格標題連結覆蓋層 */
     content: "";
     position: absolute;
     inset: 0;
@@ -437,11 +585,13 @@
     -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
     mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
 }
-.article-details { /* 字數、標籤與語言資訊列 */
+.article-details { /* 字數與標籤資訊列 */
     display: flex;
-    align-items: baseline;
+    align-items: flex-end;
     gap: 12px;
-    margin-top: 12px;
+    min-height: 25px;
+    margin-top: 32px;
+    padding-right: 100px;
     color: #6e7681;
     font-size: 14px;
 }
@@ -457,9 +607,17 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
-.article-language { /* 靠右顯示的文章語言 */
-    margin-left: auto;
-    flex-shrink: 0;
+.article-language { /* 在角標斜邊外傾斜顯示文章語言 */
+    position: absolute;
+    right: 50px;
+    bottom: 50px;
+    max-width: 88px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75em;
+    transform: translate(50%, 50%) rotate(-45deg);
+    pointer-events: none;
 }
 .article-reader { /* 文章閱讀器容器 */
     background-color: #161b22;
@@ -467,21 +625,71 @@
     border-radius: 12px;
     padding: 28px 32px;
 }
-.back-to-list, .furigana-setting { /* 閱讀器按鈕 */
-    color: #58a6ff;
-    background: none;
-    border: 1px solid #30363d;
-    border-radius: 6px;
-    padding: 8px 12px;
-    cursor: pointer;
-    font: inherit;
-}
 .reader-toolbar { /* 閱讀器工具欄 */
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
+}
+.back-to-list, .furigana-setting { /* 閱讀器膠囊按鈕 */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid #303b48;
+    border-radius: 999px;
+    background: #1c2530;
+    color: #dce8f4;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+.back-to-list svg { /* 返回列表的箭頭圖示 */
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #79b8f5;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.furigana-icon { /* 假名設定的日文圖示 */
+    color: #79b8f5;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1;
+}
+.furigana-mode { /* 假名顯示模式標籤 */
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #303b48;
+    color: #dce8f4;
+    font-size: 12px;
+    line-height: 1.2;
+}
+.furigana-setting[aria-pressed="mixed"] .furigana-mode,
+.furigana-setting[aria-pressed="true"] .furigana-mode { /* 焦點與開啟模式的狀態色 */
+    background: #1f4b70;
+    color: #c9e6ff;
+}
+.back-to-list:hover, .furigana-setting:hover { /* 閱讀器按鈕懸停效果 */
+    border-color: #52779c;
+    background: #253547;
+}
+.back-to-list:focus-visible, .furigana-setting:focus-visible { /* 閱讀器按鈕鍵盤焦點 */
+    outline: 2px solid #79b8f5;
+    outline-offset: 3px;
+}
+@media (max-width: 480px) { /* 窄螢幕的閱讀器工具列 */
+    .back-to-list, .furigana-setting { /* 手機按鈕等寬排列 */
+        width: 100%;
+    }
 }
 .reading-preference-status { /* 閱讀偏好狀態 */
     margin: 12px 0 0;
@@ -645,18 +853,15 @@
 .editor-dialog-error { /* 指令表單驗證錯誤 */
     color: #ff7b72;
 }
-.back-to-list:hover, .furigana-setting:hover { /* 閱讀器按鈕懸停效果 */
-    background-color: #21262d;
-}
 .article-content { /* 文章內容容器 */
     margin-top: 24px;
     line-height: 1.7;
     overflow-wrap: anywhere;
 }
-:is(.article-content, .mini-view-modal, .photo-preview).hide-furigana :is(rt, rp) { /* 隱藏假名 */
+:is(.article-content, #blog-list, .mini-view-modal, .photo-preview).hide-furigana :is(rt, rp) { /* 隱藏假名 */
     display: none;
 }
-:is(.article-content, .mini-view-modal, .photo-preview).focus-furigana :is(rt, rp) { /* 聚焦假名 */
+:is(.article-content, #blog-list, .mini-view-modal, .photo-preview).focus-furigana :is(rt, rp) { /* 聚焦假名 */
     --furigana-focus-x: -10000px;
     --furigana-focus-y: -10000px;
     -webkit-mask-image: radial-gradient(circle 90px at var(--furigana-focus-x) var(--furigana-focus-y), #000 0, #000 55px, transparent 90px);

@@ -1,8 +1,13 @@
 const list = document.getElementById('blog-list');
+const timelineControls = document.querySelector('.timeline-controls');
+const timelineSearch = document.getElementById('timeline-search');
+const timelineSearchStatus = document.getElementById('timeline-search-status');
+const momentStatus = document.getElementById('moment-status');
 const reader = document.getElementById('article-reader');
 const content = document.getElementById('article-content');
 const backButton = document.getElementById('back-to-list');
 const furiganaToggle = document.getElementById('show-furigana');
+const furiganaModeLabel = document.getElementById('furigana-mode');
 const preferenceStatus = document.getElementById('reading-preference-status');
 const articleToc = document.getElementById('article-toc');
 const articleTocList = document.getElementById('article-toc-list');
@@ -30,6 +35,10 @@ let currentRequestPost;
 let lastLink;
 let currentArticle;
 let articlePosts = [];
+let timelineFilter = 'all';
+let searchQuery = '';
+let searchController = null;
+const searchSources = new Map();
 const articleCards = new Map();
 const cardPreviews = new Map();
 
@@ -58,7 +67,7 @@ function clearFuriganaFocus() {
         cancelAnimationFrame(furiganaFocusFrame);
         furiganaFocusFrame = null;
     }
-    [content, miniViewModal, photoPreview].forEach(root => root.querySelectorAll('rt, rp').forEach(annotation => {
+    [content, list, miniViewModal, photoPreview].forEach(root => root.querySelectorAll('rt, rp').forEach(annotation => {
         annotation.style.removeProperty('--furigana-focus-x');
         annotation.style.removeProperty('--furigana-focus-y');
     }));
@@ -67,7 +76,7 @@ function clearFuriganaFocus() {
 function updateFuriganaFocus() {
     furiganaFocusFrame = null;
     if (furiganaMode !== 'focus' || !furiganaFocusPoint) return;
-    const root = photoPreview.open ? photoPreview : miniViewModal.open ? miniViewModal : content;
+    const root = photoPreview.open ? photoPreview : miniViewModal.open ? miniViewModal : reader.hidden ? list : content;
     const annotations = Array.from(root.querySelectorAll('rt, rp'));
     const bounds = annotations.map(annotation => annotation.getBoundingClientRect());
     annotations.forEach((annotation, index) => {
@@ -95,17 +104,18 @@ function setFuriganaFocusPoint(x, y) {
 }
 
 function updateFurigana() {
-    for (const root of [content, miniViewModal, photoPreview]) {
+    for (const root of [content, list, miniViewModal, photoPreview]) {
         root.classList.toggle('hide-furigana', furiganaMode === 'off');
         root.classList.toggle('focus-furigana', furiganaMode === 'focus');
     }
     furiganaToggle.setAttribute('aria-pressed',
         furiganaMode === 'focus' ? 'mixed' : String(furiganaMode === 'on'));
-    furiganaToggle.textContent = {
-        off: '顯示假名：關閉',
-        focus: '顯示假名：焦點',
-        on: '顯示假名：開啟'
+    furiganaModeLabel.textContent = {
+        off: '關閉',
+        focus: '焦點',
+        on: '開啟'
     }[furiganaMode];
+    furiganaToggle.setAttribute('aria-label', `顯示假名：${furiganaModeLabel.textContent}`);
     clearFuriganaFocus();
 }
 updateFurigana();
@@ -121,7 +131,7 @@ furiganaToggle.addEventListener('click', () => {
     }
 });
 
-for (const root of [content, miniViewModal, photoPreview]) {
+for (const root of [content, list, miniViewModal, photoPreview]) {
     root.addEventListener('pointermove', event => {
         setFuriganaFocusPoint(event.clientX, event.clientY);
     });
@@ -403,7 +413,7 @@ function openMiniViewModal(card, trigger) {
 }
 
 function updatePosterPreviewLabels() {
-    content.querySelectorAll('.mini-view-poster-trigger').forEach(trigger => {
+    document.querySelectorAll('.mini-view-poster-trigger').forEach(trigger => {
         const poster = trigger.querySelector('.mini-view-poster');
         const title = trigger.closest('.mini-view-card').querySelector('.mini-view-title');
         const label = mobileReviewLayout.matches && title
@@ -413,8 +423,8 @@ function updatePosterPreviewLabels() {
     });
 }
 
-function enablePosterPreview() {
-    content.querySelectorAll('.mini-view-card > img.mini-view-poster[src]:not([src=""])').forEach(poster => {
+function enablePosterPreview(root = content) {
+    root.querySelectorAll('.mini-view-card > img.mini-view-poster[src]:not([src=""])').forEach(poster => {
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'mini-view-poster-trigger';
@@ -555,13 +565,15 @@ function closePhotoPreview() {
     animatePhoto(start, end, () => photoPreview.close());
 }
 
-content.addEventListener('click', event => {
-    if (content.isContentEditable || event.defaultPrevented || !(event.target instanceof Element)) return;
-    const trigger = event.target.closest('.c-images-trigger');
-    if (!trigger || !content.contains(trigger)) return;
-    event.preventDefault();
-    openPhotoPreview(trigger);
-});
+for (const root of [content, list]) {
+    root.addEventListener('click', event => {
+        if (root.isContentEditable || event.defaultPrevented || !(event.target instanceof Element)) return;
+        const trigger = event.target.closest('.c-images-trigger');
+        if (!trigger || !root.contains(trigger)) return;
+        event.preventDefault();
+        openPhotoPreview(trigger);
+    });
+}
 photoPreviewClose.addEventListener('click', closePhotoPreview);
 photoPreview.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
@@ -629,21 +641,22 @@ function rotatePhotoStack(stack, forward) {
     };
 }
 
-content.addEventListener('click', event => {
-    if (content.isContentEditable || event.defaultPrevented || !(event.target instanceof Element)) return;
-    const button = event.target.closest('.c-images-nav');
-    if (!button || !content.contains(button)) return;
-    event.preventDefault();
-    rotatePhotoStack(button.closest('.c-images'), button.classList.contains('c-images-next'));
-});
-
-content.addEventListener('click', event => {
-    if (!mobileReviewLayout.matches || event.defaultPrevented || !(event.target instanceof Element)) return;
-    const card = event.target.closest('.mini-view-card');
-    if (!card || event.target.closest('a, button, input, select, textarea, summary')) return;
-    if (window.getSelection()?.isCollapsed === false) return;
-    openMiniViewModal(card, card.querySelector('.mini-view-poster-trigger'));
-});
+for (const root of [content, list]) {
+    root.addEventListener('click', event => {
+        if (root.isContentEditable || event.defaultPrevented || !(event.target instanceof Element)) return;
+        const button = event.target.closest('.c-images-nav');
+        if (!button || !root.contains(button)) return;
+        event.preventDefault();
+        rotatePhotoStack(button.closest('.c-images'), button.classList.contains('c-images-next'));
+    });
+    root.addEventListener('click', event => {
+        if (!mobileReviewLayout.matches || event.defaultPrevented || !(event.target instanceof Element)) return;
+        const card = event.target.closest('.mini-view-card');
+        if (!card || event.target.closest('a, button, input, select, textarea, summary')) return;
+        if (window.getSelection()?.isCollapsed === false) return;
+        openMiniViewModal(card, card.querySelector('.mini-view-poster-trigger'));
+    });
+}
 
 for (const dialog of [posterPreview, miniViewModal]) {
     dialog.addEventListener('click', event => {
@@ -666,11 +679,13 @@ function clearArticleToc() {
     articleTocList.replaceChildren();
 }
 
-function renderMarkdownArticle(source) {
+function renderMarkdownArticle(source, kind = 'article') {
     if (!window.DOMPurify || !window.marked || !window.markdownExtensionsReady) {
         throw new Error('文章解析工具載入失敗');
     }
-    const body = articleHead.parseArticleHead(source).body;
+    const body = kind === 'moment'
+        ? momentHead.parseMomentHead(source).body
+        : articleHead.parseArticleHead(source).body;
     const tokens = marked.lexer(body.replace(/\r\n?|\n/g, '\n'));
     for (const token of tokens) {
         if (token.type === 'heading' && token.depth <= 3 &&
@@ -766,9 +781,9 @@ function reorderSortList(list, entries, canSort, compare) {
     list.replaceChildren(...entries.map(entry => (canSort(entry) ? sorted[index++] : entry).node));
 }
 
-function enableCardSorting() {
+function enableCardSorting(root = content) {
     const names = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });
-    content.querySelectorAll('.mini-view-sort > .mini-view-sort-list').forEach(group => {
+    root.querySelectorAll('.mini-view-sort > .mini-view-sort-list').forEach(group => {
         const entries = captureSortList(group);
         if (!entries.some(entry => entry.name !== null)) return;
         group.insertAdjacentHTML('beforebegin', `
@@ -807,14 +822,54 @@ function enableCardSorting() {
                 if (key.value === 'rating') reorderSortList(seriesList, children, hasRating, byRating);
                 else seriesList.replaceChildren(...children.map(entry => entry.node));
             }
-            updateArticleToc();
+            if (root === content) updateArticleToc();
         });
     });
+}
+
+function updateMomentPreview(preview) {
+    if (!preview.article.isConnected || !preview.article.getClientRects().length) return;
+    const overflowing = preview.hasMore || [...preview.excerpt.children].some(element =>
+        element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1
+    );
+    preview.viewport.classList.toggle('is-collapsed', overflowing);
 }
 
 function renderCardPreview(preview) {
     preview.article.hidden = preview.post.secret && !secretMode;
     try {
+        if (preview.post.kind === 'moment') {
+            if (!window.DOMPurify || !window.marked || !window.markdownExtensionsReady || !window.momentHead) {
+                throw new Error('說說解析工具載入失敗');
+            }
+            const { body } = momentHead.parseMomentHead(preview.source);
+            const template = document.createElement('template');
+            template.innerHTML = DOMPurify.sanitize(marked.parse(body, { breaks: true }));
+            const blocks = [...template.content.children];
+            preview.hasMore = blocks.length > 2;
+            blocks.slice(2).forEach(block => block.remove());
+            if (blocks.length > 1) {
+                for (const block of blocks.slice(0, 2)) {
+                    const lineBreak = block.querySelector('br');
+                    if (!lineBreak) continue;
+                    const rest = document.createRange();
+                    rest.selectNodeContents(block);
+                    rest.setStartBefore(lineBreak);
+                    rest.deleteContents();
+                    preview.hasMore = true;
+                }
+            }
+            preview.excerpt.replaceChildren(template.content);
+            const description = articleText(preview.excerpt.innerHTML).slice(0, 140);
+            preview.link.setAttribute('aria-label',
+                `閱讀雑記 ${preview.post.date.replace('T', ' ').slice(0, 19)}${description ? `：${description}` : ''}`);
+            resolveArticleUrls(preview.excerpt, preview.post);
+            if (!preview.article.hidden) initializeStateIndicators(preview.excerpt, undefined, preview.post);
+            enableCardSorting(preview.excerpt);
+            enablePosterPreview(preview.excerpt);
+            updateMomentPreview(preview);
+            return;
+        }
         const html = articleHtml(preview.post, preview.source);
         const text = articleText(html);
         if (preview.post.file.toLowerCase().endsWith('.html')) {
@@ -836,8 +891,8 @@ function renderCardPreview(preview) {
         preview.count.textContent = `${characters} 字`;
     } catch (err) {
         console.error('載入文章預覽失敗:', err);
-        preview.excerpt.textContent = '文章預覽載入失敗。 / Failed to load article preview.';
-        preview.count.textContent = '字數無法取得 / Word count unavailable.';
+        preview.excerpt.textContent = preview.post.kind === 'moment' ? '說說載入失敗。' : '文章預覽載入失敗。 / Failed to load article preview.';
+        if (preview.count) preview.count.textContent = '字數無法取得 / Word count unavailable.';
     }
 }
 
@@ -854,43 +909,48 @@ async function loadCardPreview(preview) {
     } catch (err) {
         if (preview.controller.signal.aborted) return;
         console.error('載入文章預覽失敗:', err);
-        preview.excerpt.textContent = '文章預覽載入失敗。 / Failed to load article preview.';
-        preview.count.textContent = '字數無法取得 / Word count unavailable.';
+        preview.excerpt.textContent = preview.post.kind === 'moment' ? '說說載入失敗。' : '文章預覽載入失敗。 / Failed to load article preview.';
+        if (preview.count) preview.count.textContent = '字數無法取得 / Word count unavailable.';
     }
 }
 
 function renderOpenArticle() {
     const { post, source } = currentArticle;
+    const type = post.kind === 'moment' ? '雑記' : '文章';
     if (photoPreview.open) photoPreview.close();
     if (posterPreview.open) posterPreview.close();
     if (miniViewModal.open) miniViewModal.close();
     clearArticleToc();
     if (post.secret && !secretMode) {
-        content.textContent = '此文章僅在隱藏模式下顯示。';
+        content.textContent = `此${type}僅在隱藏模式下顯示。`;
         return;
     }
     try {
-        if (!articleHead.parseArticleHead(source).body.trim()) {
-            content.textContent = '這篇文章目前沒有內容。';
+        const body = post.kind === 'moment'
+            ? momentHead.parseMomentHead(source).body
+            : articleHead.parseArticleHead(source).body;
+        if (!body.trim()) {
+            content.textContent = post.kind === 'moment' ? '這則雑記目前沒有內容。' : '這篇文章目前沒有內容。';
             return;
         }
         if (post.file.toLowerCase().endsWith('.html')) {
             content.innerHTML = articleHtml(post, source);
         } else {
-            renderMarkdownArticle(source);
+            renderMarkdownArticle(source, post.kind);
         }
         resolveArticleUrls(content, post);
         initializeStateIndicators(content, undefined, post);
         enablePosterPreview();
     } catch (err) {
         clearArticleToc();
-        console.error('載入文章失敗:', err);
-        content.textContent = '文章載入失敗，請稍後再試。';
+        console.error(`載入${type}失敗:`, err);
+        content.textContent = `${type}載入失敗，請稍後再試。`;
     }
 }
 
 async function openArticle(post, link) {
     if (post.secret && !secretMode) return;
+    const type = post.kind === 'moment' ? '雑記' : '文章';
     if (currentRequest) currentRequest.abort();
     const request = new AbortController();
     currentRequest = request;
@@ -900,7 +960,7 @@ async function openArticle(post, link) {
     lastLink = link;
     list.hidden = true;
     reader.hidden = false;
-    content.textContent = '少女祈祷中…/ Loading article…';
+    content.textContent = post.kind === 'moment' ? '少女祈祷中… / 載入雑記…' : '少女祈祷中…/ Loading article…';
     backButton.focus();
 
     try {
@@ -913,8 +973,10 @@ async function openArticle(post, link) {
         renderOpenArticle();
     } catch (err) {
         if (request.signal.aborted) return;
-        console.error('載入文章失敗:', err);
-        content.textContent = '文章載入失敗，請稍後再試。 / Failed to load article. Please try again later.';
+        console.error(`載入${type}失敗:`, err);
+        content.textContent = post.kind === 'moment'
+            ? '雑記載入失敗，請稍後再試。'
+            : '文章載入失敗，請稍後再試。 / Failed to load article. Please try again later.';
     } finally {
         if (currentRequest === request) currentRequestPost = null;
     }
@@ -933,14 +995,19 @@ backButton.addEventListener('click', () => {
 });
 
 document.addEventListener('secret-mode-change', () => {
-    syncArticleCards();
+    if (photoPreview.open) photoPreview.close();
+    if (posterPreview.open) posterPreview.close();
+    if (miniViewModal.open) miniViewModal.close();
+    searchSources.clear();
+    searchTimeline();
     if (!secretMode && (currentArticle?.post.secret || currentRequestPost?.secret)) {
+        const type = (currentArticle?.post || currentRequestPost).kind === 'moment' ? '雑記' : '文章';
         if (currentRequest) currentRequest.abort();
         currentRequest = null;
         currentRequestPost = null;
         currentArticle = null;
         clearArticleToc();
-        content.textContent = '此文章僅在隱藏模式下顯示。';
+        content.textContent = `此${type}僅在隱藏模式下顯示。`;
     } else if (currentArticle) {
         renderOpenArticle();
     }
@@ -948,8 +1015,45 @@ document.addEventListener('secret-mode-change', () => {
 
 function createArticleCard(post) {
     const article = document.createElement('article');
-    article.className = 'card-blogs';
+    article.className = `card-blogs ${post.kind === 'moment' ? 'card-moment' : 'card-article'}`;
     if (post.secret) article.dataset.secretOnly = 'true';
+    const badge = document.createElement('span');
+    badge.className = 'timeline-badge';
+    const badgeText = document.createElement('span');
+    badgeText.textContent = post.kind === 'moment' ? '雑記' : '文章';
+    badge.appendChild(badgeText);
+
+    if (post.kind === 'moment') {
+        const date = document.createElement('time');
+        date.className = 'card-types moment-date';
+        date.dateTime = post.date;
+        date.textContent = post.date.slice(0, 19).replace('T', ' ');
+        const viewport = document.createElement('div');
+        viewport.className = 'article-content moment-content';
+        const body = document.createElement('div');
+        body.className = 'moment-body';
+        body.textContent = '少女祈祷中… / Loading moment…';
+        viewport.appendChild(body);
+        body.inert = true;
+        const link = document.createElement('a');
+        link.className = 'moment-card-link';
+        link.href = articleUrl(post.file);
+        link.setAttribute('aria-label', `閱讀雑記 ${post.date.replace('T', ' ').slice(0, 19)}`);
+        link.addEventListener('click', event => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            openArticle(post, link);
+        });
+        article.append(date, viewport, link, badge);
+        const preview = { post, source: null, excerpt: body, viewport, link,
+            count: null, article, controller: new AbortController() };
+        preview.observer = new ResizeObserver(() => updateMomentPreview(preview));
+        preview.observer.observe(body);
+        articleCards.set(post.file, article);
+        cardPreviews.set(post.file, preview);
+        loadCardPreview(preview);
+        return article;
+    }
 
     const header = document.createElement('div');
     header.className = 'card-header';
@@ -1001,7 +1105,7 @@ function createArticleCard(post) {
         language.textContent = post.metadata.LANG;
         details.appendChild(language);
     }
-    article.append(header, preview, details);
+    article.append(header, preview, details, badge);
 
     const cardPreview = {
         post,
@@ -1018,11 +1122,13 @@ function createArticleCard(post) {
 }
 
 function syncArticleCards() {
-    const visiblePosts = articlePosts.filter(post => secretMode || !post.secret);
+    const visiblePosts = articlePosts.filter(post => (secretMode || !post.secret) &&
+        (timelineFilter === 'all' || timelineFilter === post.kind) && matchesTimelineSearch(post));
     const visibleFiles = new Set(visiblePosts.map(post => post.file));
     for (const [file, preview] of cardPreviews) {
         if (visibleFiles.has(file)) continue;
         preview.controller.abort();
+        preview.observer?.disconnect();
         preview.source = null;
         cardPreviews.delete(file);
         articleCards.delete(file);
@@ -1036,6 +1142,81 @@ function syncArticleCards() {
     }
 }
 
+timelineControls.addEventListener('click', event => {
+    const button = event.target.closest('button[data-timeline-filter]');
+    if (!button || !timelineControls.contains(button)) return;
+    timelineFilter = button.dataset.timelineFilter;
+    timelineControls.querySelectorAll('button').forEach(item =>
+        item.setAttribute('aria-pressed', String(item === button)));
+    searchTimeline();
+});
+
+timelineSearch.addEventListener('input', () => searchTimeline());
+
+function matchesTimelineSearch(post) {
+    if (!searchQuery) return true;
+    return [post.title || '', post.date || '', JSON.stringify(post.metadata || {}),
+        searchSources.get(post.file) || ''].join('\n').toLocaleLowerCase().includes(searchQuery);
+}
+
+function searchableTimelineContent(post, source) {
+    if (post.kind !== 'moment') return articleText(articleHtml(post, source));
+    if (!window.DOMPurify || !window.marked || !window.markdownExtensionsReady || !window.momentHead) {
+        throw new Error('說說解析工具載入失敗');
+    }
+    const { body } = momentHead.parseMomentHead(source);
+    return articleText(DOMPurify.sanitize(marked.parse(body)));
+}
+
+async function searchTimeline() {
+    if (searchController) searchController.abort();
+    const controller = new AbortController();
+    searchController = controller;
+    searchQuery = timelineSearch.value.trim().toLocaleLowerCase();
+    syncArticleCards();
+    if (!searchQuery) {
+        timelineSearchStatus.hidden = true;
+        return;
+    }
+    timelineSearchStatus.textContent = '搜尋中…';
+    timelineSearchStatus.hidden = false;
+    const candidates = articlePosts.filter(post => (secretMode || !post.secret) &&
+        (timelineFilter === 'all' || timelineFilter === post.kind) && !searchSources.has(post.file));
+    const results = await Promise.allSettled(candidates.map(async post => {
+        const response = await fetch(articleUrl(post.file), { signal: controller.signal });
+        if (!response.ok) throw new Error(`${post.file}: HTTP ${response.status}`);
+        const source = await response.text();
+        return { file: post.file, content: searchableTimelineContent(post, source) };
+    }));
+    if (controller.signal.aborted) return;
+    let failed = false;
+    for (const result of results) {
+        if (result.status === 'fulfilled') {
+            searchSources.set(result.value.file, result.value.content);
+        } else {
+            failed = true;
+            console.error('搜尋內容載入失敗:', result.reason);
+        }
+    }
+    syncArticleCards();
+    if (failed) {
+        timelineSearchStatus.textContent = '部分內容載入失敗，搜尋結果可能不完整。';
+    } else if (!list.children.length) {
+        timelineSearchStatus.textContent = '沒有符合的文章或雑記。';
+    } else {
+        timelineSearchStatus.hidden = true;
+    }
+}
+
+function timelineTime(post) {
+    const value = post.kind === 'moment' ? post.date : `${post.date}T00:00:00+09:00`;
+    const time = Date.parse(value);
+    if (!Number.isFinite(time)) return -Infinity;
+    if (post.kind === 'article' &&
+        new Date(time + 9 * 3600000).toISOString().slice(0, 10) !== post.date) return -Infinity;
+    return time;
+}
+
 async function refreshArticleCards() {
     const response = await fetch('posts.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1043,6 +1224,7 @@ async function refreshArticleCards() {
         const tags = articleTags(post.file);
         return {
             ...post,
+            kind: 'article',
             priority: tags.priority || (post.pinned === true ? 3 : 0),
             secret: tags.secret || post.secret === true,
             title: post.metadata?.TITLE ?? tags.name
@@ -1050,12 +1232,41 @@ async function refreshArticleCards() {
                 .replace(/^\d{4}-\d{2}-\d{2}[-_\s]+/, '')
         };
     });
-    posts.sort((a, b) => b.priority - a.priority);
-    for (const preview of cardPreviews.values()) preview.controller.abort();
+    try {
+        const response = await fetch('moments.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const moments = await response.json();
+        if (!Array.isArray(moments)) throw new Error('說說索引格式無效');
+        const parsedMoments = moments.map(moment => {
+            if (typeof moment.file !== 'string' || !moment.file.startsWith('moments/') ||
+                typeof moment.date !== 'string') throw new Error('說說索引項目格式無效');
+            const { date } = momentHead.parseMomentHead(`[HEAD]${JSON.stringify({ DATE: moment.date })}\n`);
+            const tags = articleTags(moment.file);
+            return { ...moment, kind: 'moment', date, priority: tags.priority, secret: tags.secret };
+        });
+        posts.push(...parsedMoments);
+        momentStatus.hidden = true;
+    } catch (error) {
+        console.error('載入說說列表失敗:', error);
+        momentStatus.textContent = '說說列表載入失敗，文章仍可正常瀏覽。';
+        momentStatus.hidden = false;
+    }
+    posts.sort((a, b) => {
+        const pinned = Number(b.priority > 0) - Number(a.priority > 0);
+        if (pinned) return pinned;
+        if (a.priority > 0 && a.kind !== b.kind) return a.kind === 'article' ? -1 : 1;
+        return b.priority - a.priority || timelineTime(b) - timelineTime(a) ||
+            (a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
+    });
+    for (const preview of cardPreviews.values()) {
+        preview.controller.abort();
+        preview.observer?.disconnect();
+    }
     cardPreviews.clear();
     articleCards.clear();
+    searchSources.clear();
     articlePosts = posts;
-    syncArticleCards();
+    await searchTimeline();
 }
 
 async function renderArticleCards() {
@@ -1063,7 +1274,7 @@ async function renderArticleCards() {
         await refreshArticleCards();
         const requestedFile = new URLSearchParams(location.search).get('article');
         if (requestedFile) {
-            const post = articlePosts.find(item => item.file === requestedFile && !item.secret);
+            const post = articlePosts.find(item => item.kind === 'article' && item.file === requestedFile && !item.secret);
             if (post) openArticle(post, articleCards.get(post.file)?.querySelector('.card-header h2 a'));
         }
     } catch (err) {
