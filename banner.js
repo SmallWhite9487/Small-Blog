@@ -124,6 +124,30 @@ function scheduleBannerRotation() {
     rotationTimer = setTimeout(rotateBanner, BANNER_INTERVAL);
 }
 
+function holidayBannerMatchesDate(bannerDate, currentDate) {
+    const monthDay = /^(\d{2})-(\d{2})$/.exec(bannerDate);
+    const fixedDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(bannerDate);
+    if (!monthDay && !fixedDate) return false;
+
+    const current = new Date(`${currentDate}T00:00:00Z`);
+    if (Number.isNaN(current.getTime())) return false;
+    const currentDay = current.getTime();
+    const firstYear = Number(currentDate.slice(0, 4));
+    const dateParts = fixedDate || monthDay;
+    const year = fixedDate ? Number(dateParts[1]) : null;
+    const month = Number(fixedDate ? dateParts[2] : dateParts[1]);
+    const day = Number(fixedDate ? dateParts[3] : dateParts[2]);
+    const years = fixedDate ? [year] : [firstYear - 1, firstYear, firstYear + 1];
+
+    return years.some(candidateYear => {
+        const candidate = new Date(Date.UTC(candidateYear, month - 1, day));
+        if (candidate.getUTCFullYear() !== candidateYear ||
+            candidate.getUTCMonth() + 1 !== month ||
+            candidate.getUTCDate() !== day) return false;
+        return Math.abs(candidate.getTime() - currentDay) <= 86400000;
+    });
+}
+
 async function rotateBanner() {
     if (updateBannerDate()) return;
     if (isSwitchingBanner) return;
@@ -193,8 +217,7 @@ function updateBannerDate() {
     clearTimeout(transitionTimer);
     clearTimeout(dateTimer);
     dateTimer = setTimeout(updateBannerDate, 86400000 - (tokyoTime % 86400000) + 10);
-    const holidays = Holiday_BANNERS.filter(banner =>
-        banner.date === date || banner.date === date.slice(5));
+    const holidays = Holiday_BANNERS.filter(banner => holidayBannerMatchesDate(banner.date, date));
     const selected = holidays.length ? holidays : BANNERS;
     activeBanners = Array.from(new Map(selected.map(banner => [banner.banner, banner])).values());
     failedBanners.clear();
