@@ -37,7 +37,10 @@ def load_state(root):
 
 
 def article_hashes(root, post):
-    key = hashlib.sha256(post["file"].encode("utf-8")).hexdigest()
+    # 沿用更名前的識別鍵，避免 RSS 閱讀器將舊文章視為新文章。
+    legacy_file = post["file"].removeprefix("Articles/")
+    key_file = "articles/" + legacy_file if legacy_file != post["file"] else post["file"]
+    key = hashlib.sha256(key_file.encode("utf-8")).hexdigest()
     digest = hashlib.sha256((root / post["file"]).read_bytes()).hexdigest()
     return key, digest
 

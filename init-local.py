@@ -8,7 +8,7 @@ from scripts.moment_head import parse_moment_head
 class ArticleManager:
     def __init__(self):
         self.path = os.path.dirname(os.path.abspath(__file__))
-        self.articles_path = os.path.join(self.path, "articles")
+        self.articles_path = os.path.join(self.path, "Articles")
         
     def list_articles(self):
         return os.listdir(self.articles_path)
@@ -35,7 +35,7 @@ class ArticleManager:
         title = re.sub(r"^\d{4}-\d{2}-\d{2}[-_\s]+", "", os.path.splitext(name)[0])
         date_match = re.match(r"^\d{4}-\d{2}-\d{2}", name)
         date = date_match.group() if date_match else ""
-        filepath = "articles/" + filename
+        filepath = "Articles/" + filename
         return [filepath, title, date, pinned, priority, secret, rss_title_visible]
     
     def process_json_files(self, filedata):
@@ -108,7 +108,7 @@ if __name__ == "__main__":
     manager = ArticleManager()
     articles = manager.list_articles()
     posts = [manager.process_json_files(manager.process_files(article)) for article in articles]
-    moments_path = os.path.join(manager.path, "moments")
+    moments_path = os.path.join(manager.path, "Moments")
     moments = []
     if os.path.isdir(moments_path):
         for name in sorted(os.listdir(moments_path)):
@@ -123,7 +123,7 @@ if __name__ == "__main__":
                     date, _ = parse_moment_head(file.read())
             except ValueError as error:
                 raise ValueError(f"說說 {name}：{error}") from error
-            moments.append({"file": "moments/" + name, "date": date, "priority": priority,
+            moments.append({"file": "Moments/" + name, "date": date, "priority": priority,
                             "secret": any(tag in {"S", "*S"} for tag in tags)})
     new_item_revisions = select_new_items(os.getcwd(), posts)
     with open("moments.json", "w", encoding="utf-8") as file:

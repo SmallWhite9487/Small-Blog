@@ -2,11 +2,11 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { parseArticleHead, applyArticleHead } = require('../Assets/js/article-head');
-const { parseMomentHead } = require('../Assets/js/moment-head');
+const { parseArticleHead, applyArticleHead } = require('../assets/js/article-head');
+const { parseMomentHead } = require('../assets/js/moment-head');
 
 const root = path.resolve(__dirname, '..');
-const postsDir = path.join(root, 'articles');
+const postsDir = path.join(root, 'Articles');
 const files = fs.readdirSync(postsDir)
   .filter(file => file.endsWith('.md') || file.endsWith('.html'))
   .sort()
@@ -39,7 +39,7 @@ const posts = files.map(file => {
 
   // ===== 初始化日期 =====
   const post = {
-    file: `articles/${file}`,
+    file: `Articles/${file}`,
     title,
     date,
     pinned,
@@ -51,7 +51,7 @@ const posts = files.map(file => {
   return applyArticleHead(post, parseArticleHead(source).metadata);
 });
 
-const momentsDir = path.join(root, 'moments');
+const momentsDir = path.join(root, 'Moments');
 const moments = (fs.existsSync(momentsDir) ? fs.readdirSync(momentsDir) : [])
   .filter(file => file.toLowerCase().endsWith('.md')).sort().map(file => {
     const prefixes = /^(?:(?:\[(?:T[1-3]?|\*?S)\]))*/.exec(file)[0];
@@ -60,7 +60,7 @@ const moments = (fs.existsSync(momentsDir) ? fs.readdirSync(momentsDir) : [])
       .map(tag => 4 - (tag === 'T' ? 1 : Number(tag.slice(1)))));
     try {
       const { date } = parseMomentHead(fs.readFileSync(path.join(momentsDir, file), 'utf8'));
-      return { file: `moments/${file}`, date, priority, secret: tags.some(tag => tag === 'S' || tag === '*S') };
+      return { file: `Moments/${file}`, date, priority, secret: tags.some(tag => tag === 'S' || tag === '*S') };
     } catch (error) {
       throw new Error(`說說 ${file}：${error.message}`);
     }
@@ -86,7 +86,8 @@ if (state.version !== 1 || !state.articles || typeof state.articles !== 'object'
 const now = new Date();
 const items = [];
 for (const post of posts) {
-  const key = crypto.createHash('sha256').update(post.file, 'utf8').digest('hex');
+  // 沿用更名前的識別鍵，保留 RSS 文章紀錄。
+  const key = crypto.createHash('sha256').update(post.file.replace(/^Articles\//, 'articles/'), 'utf8').digest('hex');
   const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, post.file))).digest('hex');
   let record = state.articles[key];
   if (!Object.prototype.hasOwnProperty.call(state.articles, key)) {

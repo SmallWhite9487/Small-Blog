@@ -999,8 +999,8 @@
             } else {
                 renderVisualArticle();
             }
-            resolveArticleUrls(content, { file: `articles/${activeName || 'draft.md'}` });
-            initializeStateIndicators(content, updateStateIndicator, { file: `articles/${activeName || 'draft.md'}` });
+            resolveArticleUrls(content, { file: `Articles/${activeName || 'draft.md'}` });
+            initializeStateIndicators(content, updateStateIndicator, { file: `Articles/${activeName || 'draft.md'}` });
             if (previewOnly) {
                 enablePosterPreview();
             } else {
@@ -1331,8 +1331,8 @@
         selection.addRange(range);
         if (syncVisual()) {
             recordManualHistory(before);
-            resolveArticleUrls(content, { file: `articles/${activeName || 'draft.md'}` });
-            initializeStateIndicators(content, updateStateIndicator, { file: `articles/${activeName || 'draft.md'}` });
+            resolveArticleUrls(content, { file: `Articles/${activeName || 'draft.md'}` });
+            initializeStateIndicators(content, updateStateIndicator, { file: `Articles/${activeName || 'draft.md'}` });
         }
     }
 
@@ -1367,7 +1367,7 @@
         selection.addRange(cursor);
         if (syncVisual()) {
             recordManualHistory(before);
-            resolveArticleUrls(content, { file: `articles/${activeName || 'draft.md'}` });
+            resolveArticleUrls(content, { file: `Articles/${activeName || 'draft.md'}` });
             updateArticleToc();
         }
     }

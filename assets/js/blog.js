@@ -1238,7 +1238,7 @@ async function refreshArticleCards() {
         const moments = await response.json();
         if (!Array.isArray(moments)) throw new Error('說說索引格式無效');
         const parsedMoments = moments.map(moment => {
-            if (typeof moment.file !== 'string' || !moment.file.startsWith('moments/') ||
+            if (typeof moment.file !== 'string' || !moment.file.startsWith('Moments/') ||
                 typeof moment.date !== 'string') throw new Error('說說索引項目格式無效');
             const { date } = momentHead.parseMomentHead(`[HEAD]${JSON.stringify({ DATE: moment.date })}\n`);
             const tags = articleTags(moment.file);
@@ -1272,7 +1272,7 @@ async function refreshArticleCards() {
 async function renderArticleCards() {
     try {
         await refreshArticleCards();
-        const requestedFile = new URLSearchParams(location.search).get('article');
+        const requestedFile = new URLSearchParams(location.search).get('article')?.replace(/^articles\//, 'Articles/');
         if (requestedFile) {
             const post = articlePosts.find(item => item.kind === 'article' && item.file === requestedFile && !item.secret);
             if (post) openArticle(post, articleCards.get(post.file)?.querySelector('.card-header h2 a'));

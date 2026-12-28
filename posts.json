@@ -1,6 +1,6 @@
 [
     {
-        "file": "articles/2026-11-19-\u30a2\u30cb\u30e1\u30fb\u52d5\u753b\u306e\u30b3\u30e1\u30f3\u30c8.md",
+        "file": "Articles/2026-11-19-\u30a2\u30cb\u30e1\u30fb\u52d5\u753b\u306e\u30b3\u30e1\u30f3\u30c8.md",
         "title": "\u30a2\u30cb\u30e1\u30fb\u52d5\u753b\u306e\u30b3\u30e1\u30f3\u30c8",
         "date": "2026-11-19",
         "pinned": false,
@@ -18,7 +18,7 @@
         }
     },
     {
-        "file": "articles/[*S]2026-11-19-\u73fe\u5b9f.md",
+        "file": "Articles/[*S]2026-11-19-\u73fe\u5b9f.md",
         "title": "\u73fe\u5b9f",
         "date": "2026-11-19",
         "pinned": false,
@@ -37,7 +37,7 @@
         }
     },
     {
-        "file": "articles/[T1]2026-11-15-\u81ea\u5df1\u7d39\u4ecb.md",
+        "file": "Articles/[T1]2026-11-15-\u81ea\u5df1\u7d39\u4ecb.md",
         "title": "\u81ea\u5df1\u7d39\u4ecb",
         "date": "2026-11-15",
         "pinned": true,
@@ -55,7 +55,7 @@
         }
     },
     {
-        "file": "articles/2026-12-13-\u4f5c\u54c1\u96c6.md",
+        "file": "Articles/2026-12-13-\u4f5c\u54c1\u96c6.md",
         "title": "\u4f5c\u54c1\u96c6",
         "date": "2026-12-13",
         "pinned": false,

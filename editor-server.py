@@ -14,7 +14,7 @@ from scripts.article_head import apply_article_head, parse_article_head
 from scripts.rss_generator import write_rss
 
 ROOT = Path(__file__).resolve().parent
-ARTICLES = ROOT / "articles"
+ARTICLES = ROOT / "Articles"
 POSTS = ROOT / "posts.json"
 TOKEN = secrets.token_urlsafe(32)
 LOCK = threading.Lock()
@@ -49,10 +49,10 @@ def article_path(filename):
             any(ord(char) < 32 for char in filename) or
             filename.rstrip(" .") != filename or
             re.match(r"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)", filename, re.I)):
-        raise ValueError("檔名無效，請使用 articles 內的 .md 檔名。")
+        raise ValueError("檔名無效，請使用 Articles 內的 .md 檔名。")
     path = ARTICLES / filename
     if path.is_symlink() or path.resolve().parent != ARTICLES.resolve():
-        raise ValueError("不允許使用符號連結或 articles 以外的路徑。")
+        raise ValueError("不允許使用符號連結或 Articles 以外的路徑。")
     return path
 
 
@@ -94,7 +94,7 @@ def post_entry(filename):
         name = name[match.end():]
     date = re.match(r"^\d{4}-\d{2}-\d{2}", name)
     title = re.sub(r"^\d{4}-\d{2}-\d{2}[-_\s]+", "", name[:-3])
-    post = {"file": f"articles/{filename}", "title": title, "date": date.group() if date else "",
+    post = {"file": f"Articles/{filename}", "title": title, "date": date.group() if date else "",
             "pinned": priority > 0, "priority": priority, "secret": secret}
     if rss_title_visible:
         post["rssTitleVisible"] = True
@@ -145,7 +145,7 @@ def save_article():
                 posts = json.loads(POSTS.read_text(encoding="utf-8"))
                 if not isinstance(posts, list):
                     raise ValueError("posts.json 格式錯誤。")
-                if any(isinstance(post, dict) and post.get("file") == f"articles/{path.name}" for post in posts):
+                if any(isinstance(post, dict) and post.get("file") == f"Articles/{path.name}" for post in posts):
                     return jsonify(error="文章列表中已有同名檔案，請檢查後再試。"), 409
                 with path.open("xb") as handle:
                     handle.write(source)
@@ -171,7 +171,7 @@ def save_article():
                     if not isinstance(posts, list):
                         raise ValueError("posts.json 格式錯誤。")
                     matches = [index for index, post in enumerate(posts)
-                               if isinstance(post, dict) and post.get("file") == f"articles/{path.name}"]
+                               if isinstance(post, dict) and post.get("file") == f"Articles/{path.name}"]
                     if len(matches) > 1:
                         raise ValueError("文章列表中有重複檔案，未儲存。")
                     fallback = post_entry(path.name)
@@ -217,7 +217,7 @@ def static_file(filename):
                             "assets/css/style.css", "assets/js/banner.js", "assets/js/blog.js",
                             "assets/js/navigation.js", "assets/js/timer-profile.js", "assets/js/markdown-extensions.js",
                             "posts.json", "moments.json", "rss.xml"} or
-               filename.startswith(("articles/", "moments/", "items/")))
+               filename.startswith(("Articles/", "Moments/", "Items/")))
     if not allowed or not path.is_relative_to(ROOT) or not path.is_file():
         abort(404)
     return send_from_directory(ROOT, filename)
