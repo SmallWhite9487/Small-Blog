@@ -5,6 +5,7 @@ const timelineSearchStatus = document.getElementById('timeline-search-status');
 const momentStatus = document.getElementById('moment-status');
 const reader = document.getElementById('article-reader');
 const content = document.getElementById('article-content');
+const lineNumbers = document.getElementById('article-line-numbers');
 const backButton = document.getElementById('back-to-list');
 const furiganaToggle = document.getElementById('show-furigana');
 const furiganaModeLabel = document.getElementById('furigana-mode');
@@ -314,6 +315,97 @@ function articleText(html) {
     }
     return textOf(template.content).replace(/\s+/g, ' ').trim();
 }
+
+function countCharacters(text) {
+    let count = 0;
+    for (const character of text) {
+        if (/[\p{L}\p{N}]/u.test(character)) count++;
+    }
+    return count;
+}
+
+let lineNumberFrame = null;
+function scheduleLineNumbers() {
+    if (lineNumberFrame === null) lineNumberFrame = requestAnimationFrame(updateLineNumbers);
+}
+
+function updateLineNumbers() {
+    lineNumberFrame = null;
+    if (reader.hidden || !content.getClientRects().length) {
+        lineNumbers.replaceChildren();
+        return;
+    }
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const rects = [];
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+        if (element.closest('rt, rp, script, style, button, select, textarea, [hidden], [aria-hidden="true"], .c-images')) continue;
+        if (node.nodeType === Node.TEXT_NODE) {
+            if (!node.nodeValue.trim()) continue;
+            range.selectNodeContents(node);
+        } else if (node.tagName === 'BR') {
+            range.selectNode(node);
+        } else {
+            continue;
+        }
+        for (const rect of range.getClientRects()) {
+            if (!rect.height || (node.nodeType === Node.TEXT_NODE && !rect.width)) continue;
+            let visible = true;
+            for (let parent = element; parent && parent !== content; parent = parent.parentElement) {
+                const style = getComputedStyle(parent);
+                if (style.visibility === 'hidden' || Number(style.opacity) === 0) {
+                    visible = false;
+                    break;
+                }
+                if (/(auto|scroll|hidden|clip)/.test(`${style.overflowX} ${style.overflowY}`)) {
+                    const bounds = parent.getBoundingClientRect();
+                    if (rect.bottom <= bounds.top || rect.top >= bounds.bottom ||
+                        rect.right < bounds.left || rect.left > bounds.right) {
+                        visible = false;
+                        break;
+                    }
+                }
+            }
+            if (visible) rects.push(rect);
+        }
+    }
+    rects.sort((a, b) => a.top - b.top || a.left - b.left);
+    const lines = [];
+    for (const rect of rects) {
+        const line = lines[lines.length - 1];
+        const overlap = line && Math.min(line.bottom, rect.bottom) - Math.max(line.top, rect.top);
+        if (line && overlap >= Math.min(line.height, rect.height) / 2) {
+            line.top = Math.min(line.top, rect.top);
+            line.bottom = Math.max(line.bottom, rect.bottom);
+            line.height = line.bottom - line.top;
+        } else {
+            lines.push({ top: rect.top, bottom: rect.bottom, height: rect.height });
+        }
+    }
+    const top = reader.getBoundingClientRect().top + reader.clientTop;
+    const markers = document.createDocumentFragment();
+    lines.forEach((line, index) => {
+        if ((index + 1) % 5 !== 0) return;
+        const marker = document.createElement('span');
+        marker.textContent = String(index + 1);
+        marker.style.top = `${line.top - top}px`;
+        markers.appendChild(marker);
+    });
+    lineNumbers.replaceChildren(markers);
+}
+
+new MutationObserver(scheduleLineNumbers).observe(content, {
+    childList: true, characterData: true, subtree: true, attributes: true,
+    attributeFilter: ['class', 'hidden', 'open', 'contenteditable']
+});
+new ResizeObserver(scheduleLineNumbers).observe(content);
+content.addEventListener('load', scheduleLineNumbers, true);
+content.addEventListener('toggle', scheduleLineNumbers, true);
+window.addEventListener('resize', scheduleLineNumbers);
+document.fonts.ready.then(scheduleLineNumbers);
+document.fonts.addEventListener('loadingdone', scheduleLineNumbers);
 
 function markdownPreview(source) {
     const tokens = marked.lexer(articleHead.parseArticleHead(source).body);
@@ -845,6 +937,7 @@ function renderCardPreview(preview) {
             const { body } = momentHead.parseMomentHead(preview.source);
             const template = document.createElement('template');
             template.innerHTML = DOMPurify.sanitize(marked.parse(body, { breaks: true }));
+            preview.count.textContent = `${countCharacters(articleText(template.innerHTML))} 字`;
             const blocks = [...template.content.children];
             preview.hasMore = blocks.length > 2;
             blocks.slice(2).forEach(block => block.remove());
@@ -884,11 +977,7 @@ function renderCardPreview(preview) {
             resolveArticleUrls(preview.excerpt, preview.post);
             disableExcerptTabStops(preview.excerpt);
         }
-        let characters = 0;
-        for (const character of text) {
-            if (/[\p{L}\p{N}]/u.test(character)) characters++;
-        }
-        preview.count.textContent = `${characters} 字`;
+        preview.count.textContent = `${countCharacters(text)} 字`;
     } catch (err) {
         console.error('載入文章預覽失敗:', err);
         preview.excerpt.textContent = preview.post.kind === 'moment' ? '說說載入失敗。' : '文章預覽載入失敗。 / Failed to load article preview.';
@@ -1044,9 +1133,15 @@ function createArticleCard(post) {
             event.preventDefault();
             openArticle(post, link);
         });
-        article.append(date, viewport, link, badge);
+        const details = document.createElement('div');
+        details.className = 'article-details';
+        const count = document.createElement('span');
+        count.className = 'article-word-count';
+        count.textContent = '字數計算中… / Calculating word count…';
+        details.appendChild(count);
+        article.append(date, viewport, details, link, badge);
         const preview = { post, source: null, excerpt: body, viewport, link,
-            count: null, article, controller: new AbortController() };
+            count, article, controller: new AbortController() };
         preview.observer = new ResizeObserver(() => updateMomentPreview(preview));
         preview.observer.observe(body);
         articleCards.set(post.file, article);

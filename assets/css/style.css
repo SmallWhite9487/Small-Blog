@@ -444,7 +444,7 @@
 }
 .card-moment { /* 說說卡片辨識色 */
     border-left: 4px solid #e3b341;
-    padding-bottom: 76px;
+    padding-bottom: 40px;
 }
 .timeline-badge { /* 卡片右下角類型標記 */
     position: absolute;
@@ -620,6 +620,7 @@
     pointer-events: none;
 }
 .article-reader { /* 文章閱讀器容器 */
+    position: relative;
     background-color: #161b22;
     border: 1px solid #30363d;
     border-radius: 12px;
@@ -857,6 +858,18 @@
     margin-top: 24px;
     line-height: 1.7;
     overflow-wrap: anywhere;
+}
+.article-line-numbers { /* 閱讀頁行數標記層 */
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.article-line-numbers span { /* 每五個實際顯示行的行數 */
+    position: absolute;
+    right: calc(100% - 24px);
+    color: #8b949e;
+    font: 12px/1.4 ui-monospace, monospace;
+    text-align: right;
 }
 :is(.article-content, #blog-list, .mini-view-modal, .photo-preview).hide-furigana :is(rt, rp) { /* 隱藏假名 */
     display: none;
