@@ -1,9 +1,9 @@
 import json
 import os
 import re
-from rss_generator import list_rss_articles, write_rss
-from article_head import apply_article_head, parse_article_head
-from moment_head import parse_moment_head
+from scripts.rss_generator import list_rss_articles, write_rss
+from scripts.article_head import apply_article_head, parse_article_head
+from scripts.moment_head import parse_moment_head
 
 class ArticleManager:
     def __init__(self):

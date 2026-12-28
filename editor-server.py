@@ -10,8 +10,8 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_from_directory
 from werkzeug.serving import make_server
-from article_head import apply_article_head, parse_article_head
-from rss_generator import write_rss
+from scripts.article_head import apply_article_head, parse_article_head
+from scripts.rss_generator import write_rss
 
 ROOT = Path(__file__).resolve().parent
 ARTICLES = ROOT / "articles"
@@ -105,7 +105,7 @@ def post_entry(filename):
 def index():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     bootstrap = (f'<script>window.localEditorToken={json.dumps(TOKEN)};</script>'
-                 '<script src="/editor.js"></script>')
+                 '<script src="/assets/js/editor.js"></script>')
     if "</body>" not in html:
         abort(500, "index.html 缺少 body 結尾。")
     return html.replace("</body>", bootstrap + "</body>", 1)
@@ -213,8 +213,10 @@ def save_article():
 @app.get("/<path:filename>")
 def static_file(filename):
     path = (ROOT / filename).resolve()
-    allowed = (filename in {"editor.js", "article-head.js", "moment-head.js", "style.css", "banner.js", "blog.js",
-                            "timer-profile.js", "markdown-extensions.js", "posts.json", "moments.json", "rss.xml"} or
+    allowed = (filename in {"assets/js/editor.js", "assets/js/article-head.js", "assets/js/moment-head.js",
+                            "assets/css/style.css", "assets/js/banner.js", "assets/js/blog.js",
+                            "assets/js/navigation.js", "assets/js/timer-profile.js", "assets/js/markdown-extensions.js",
+                            "posts.json", "moments.json", "rss.xml"} or
                filename.startswith(("articles/", "moments/", "items/")))
     if not allowed or not path.is_relative_to(ROOT) or not path.is_file():
         abort(404)
