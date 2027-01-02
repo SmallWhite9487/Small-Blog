@@ -100,7 +100,7 @@ def select_new_items(root, posts):
             break
         print("編號無效，請重新輸入。")
     print("已選擇：" + (", ".join(str(number) for number in sorted(selected)) if selected else "無"))
-    if input("輸入 YES 確認並繼續，其他輸入取消：").strip() != "YES":
+    if input("輸入 YES 確認並繼續，其他輸入取消：").strip().upper() in "YES":
         raise SystemExit("已取消，未更新文章列表及 RSS。")
     return {articles[number - 1][0]["file"]: articles[number - 1][1] for number in selected}
 
@@ -122,7 +122,7 @@ if __name__ == "__main__":
                 with open(os.path.join(moments_path, name), encoding="utf-8") as file:
                     date, _ = parse_moment_head(file.read())
             except ValueError as error:
-                raise ValueError(f"說說 {name}：{error}") from error
+                raise ValueError(f"雑記 {name}：{error}") from error
             moments.append({"file": "Moments/" + name, "date": date, "priority": priority,
                             "secret": any(tag in {"S", "*S"} for tag in tags)})
     new_item_revisions = select_new_items(os.getcwd(), posts)

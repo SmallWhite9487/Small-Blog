@@ -425,7 +425,7 @@
     color: #8b949e;
     margin: 0 0 16px;
 }
-.moment-status { /* 說說索引載入狀態 */
+.moment-status { /* 雑記索引載入狀態 */
     color: #e3b341;
     margin: 0 0 16px;
 }
@@ -442,7 +442,7 @@
     border-left: 4px solid #58a6ff;
     padding-bottom: 40px;
 }
-.card-moment { /* 說說卡片辨識色 */
+.card-moment { /* 雑記卡片辨識色 */
     border-left: 4px solid #e3b341;
     padding-bottom: 40px;
 }
@@ -468,22 +468,22 @@
     transform: translate(14px, 14px) rotate(-45deg);
     white-space: nowrap;
 }
-.card-moment .timeline-badge { /* 說說角標辨識色 */
+.card-moment .timeline-badge { /* 雑記角標辨識色 */
     background: #805000;
 }
-.moment-date { /* 說說發佈時間 */
+.moment-date { /* 雑記發佈時間 */
     display: block;
     margin-bottom: 12px;
     white-space: normal;
 }
-.moment-content.is-collapsed { /* 說說預覽限制為兩行並淡化底部 */
+.moment-content.is-collapsed { /* 雑記預覽限制為兩行並淡化底部 */
     -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
     mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
 }
-.moment-body { /* 說說正文容器避免段落邊距溢出 */
+.moment-body { /* 雑記正文容器避免段落邊距溢出 */
     display: flow-root;
 }
-.card-blogs .moment-content .moment-body > * { /* 說說標題及首段各限制一行 */
+.card-blogs .moment-content .moment-body > * { /* 雑記標題及首段各限制一行 */
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;
@@ -493,12 +493,12 @@
 .card-blogs .moment-content .moment-body > :only-child:not(:is(h1, h2, h3, h4, h5, h6)) { /* 沒有獨立標題時最多顯示兩行 */
     -webkit-line-clamp: 2;
 }
-.moment-card-link { /* 說說卡片的完整閱讀入口 */
+.moment-card-link { /* 雑記卡片的完整閱讀入口 */
     position: absolute;
     inset: 0;
     border-radius: inherit;
 }
-.card-blogs .moment-content p { /* 說說完整正文段落 */
+.card-blogs .moment-content p { /* 雑記完整正文段落 */
     margin: 1em 0;
     color: inherit;
     font-size: inherit;
@@ -511,7 +511,7 @@
 .card-article:hover { /* 懸停時保留文章辨識色 */
     border-left-color: #58a6ff;
 }
-.card-moment:hover { /* 懸停時保留說說辨識色 */
+.card-moment:hover { /* 懸停時保留雑記辨識色 */
     border-left-color: #e3b341;
 }
 .card-header { /* 標題與時間同行容器 */

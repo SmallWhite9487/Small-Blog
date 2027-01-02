@@ -62,7 +62,7 @@ const moments = (fs.existsSync(momentsDir) ? fs.readdirSync(momentsDir) : [])
       const { date } = parseMomentHead(fs.readFileSync(path.join(momentsDir, file), 'utf8'));
       return { file: `Moments/${file}`, date, priority, secret: tags.some(tag => tag === 'S' || tag === '*S') };
     } catch (error) {
-      throw new Error(`說說 ${file}：${error.message}`);
+      throw new Error(`雑記 ${file}：${error.message}`);
     }
   });
 fs.writeFileSync(path.join(root, 'moments.json'), JSON.stringify(moments, null, 2), 'utf8');

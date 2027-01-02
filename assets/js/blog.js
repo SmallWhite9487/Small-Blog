@@ -932,7 +932,7 @@ function renderCardPreview(preview) {
     try {
         if (preview.post.kind === 'moment') {
             if (!window.DOMPurify || !window.marked || !window.markdownExtensionsReady || !window.momentHead) {
-                throw new Error('說說解析工具載入失敗');
+                throw new Error('雑記解析工具載入失敗');
             }
             const { body } = momentHead.parseMomentHead(preview.source);
             const template = document.createElement('template');
@@ -980,7 +980,7 @@ function renderCardPreview(preview) {
         preview.count.textContent = `${countCharacters(text)} 字`;
     } catch (err) {
         console.error('載入文章預覽失敗:', err);
-        preview.excerpt.textContent = preview.post.kind === 'moment' ? '說說載入失敗。' : '文章預覽載入失敗。 / Failed to load article preview.';
+        preview.excerpt.textContent = preview.post.kind === 'moment' ? '雑記載入失敗。' : '文章預覽載入失敗。 / Failed to load article preview.';
         if (preview.count) preview.count.textContent = '字數無法取得 / Word count unavailable.';
     }
 }
@@ -998,7 +998,7 @@ async function loadCardPreview(preview) {
     } catch (err) {
         if (preview.controller.signal.aborted) return;
         console.error('載入文章預覽失敗:', err);
-        preview.excerpt.textContent = preview.post.kind === 'moment' ? '說說載入失敗。' : '文章預覽載入失敗。 / Failed to load article preview.';
+        preview.excerpt.textContent = preview.post.kind === 'moment' ? '雑記載入失敗。' : '文章預覽載入失敗。 / Failed to load article preview.';
         if (preview.count) preview.count.textContent = '字數無法取得 / Word count unavailable.';
     }
 }
@@ -1257,7 +1257,7 @@ function matchesTimelineSearch(post) {
 function searchableTimelineContent(post, source) {
     if (post.kind !== 'moment') return articleText(articleHtml(post, source));
     if (!window.DOMPurify || !window.marked || !window.markdownExtensionsReady || !window.momentHead) {
-        throw new Error('說說解析工具載入失敗');
+        throw new Error('雑記解析工具載入失敗');
     }
     const { body } = momentHead.parseMomentHead(source);
     return articleText(DOMPurify.sanitize(marked.parse(body)));
@@ -1331,10 +1331,10 @@ async function refreshArticleCards() {
         const response = await fetch('moments.json', { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const moments = await response.json();
-        if (!Array.isArray(moments)) throw new Error('說說索引格式無效');
+        if (!Array.isArray(moments)) throw new Error('雑記索引格式無效');
         const parsedMoments = moments.map(moment => {
             if (typeof moment.file !== 'string' || !moment.file.startsWith('Moments/') ||
-                typeof moment.date !== 'string') throw new Error('說說索引項目格式無效');
+                typeof moment.date !== 'string') throw new Error('雑記索引項目格式無效');
             const { date } = momentHead.parseMomentHead(`[HEAD]${JSON.stringify({ DATE: moment.date })}\n`);
             const tags = articleTags(moment.file);
             return { ...moment, kind: 'moment', date, priority: tags.priority, secret: tags.secret };
@@ -1342,8 +1342,8 @@ async function refreshArticleCards() {
         posts.push(...parsedMoments);
         momentStatus.hidden = true;
     } catch (error) {
-        console.error('載入說說列表失敗:', error);
-        momentStatus.textContent = '說說列表載入失敗，文章仍可正常瀏覽。';
+        console.error('載入雑記列表失敗:', error);
+        momentStatus.textContent = '雑記列表載入失敗，文章仍可正常瀏覽。';
         momentStatus.hidden = false;
     }
     posts.sort((a, b) => {
